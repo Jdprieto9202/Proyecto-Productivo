@@ -1,0 +1,205 @@
+{% extends 'inventario/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>🛒 Gestión de Pedidos a Proveedores</h2>
+        <a href="{% url 'lista_productos' %}" class="btn btn-outline-secondary btn-sm">Volver al Inventario</a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Formulario para crear pedido -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-success text-white text-center">
+            <h5 class="mb-0">➕ Crear Nuevo Pedido</h5>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="crear">
+                <div class="mb-3">
+                    <label for="producto_codigo" class="form-label fw-bold">📦 Producto (Buscar por código de barras)</label>
+                    <div class="input-group">
+                        <input type="text" id="producto_codigo" class="form-control" placeholder="Ingresa código de barras">
+                        <button type="button" id="buscarProducto" class="btn btn-outline-secondary">Buscar</button>
+                    </div>
+                    <div class="form-text">Si encuentras el producto, se seleccionará automáticamente en la lista.</div>
+                </div>
+                <div class="mb-3 d-none">
+                    <select name="producto" id="producto" class="form-select" required>
+                        <option value="">Seleccionar producto</option>
+                        {% for p in productos %}
+                        <option value="{{ p.id }}" data-codigo="{{ p.codigo_barras|default_if_none:'' }}" {% if producto_filtro and producto_filtro.id == p.id %}selected{% endif %}>{{ p.nombre }} ({{ p.proveedor.nombre }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="cantidad" class="form-label fw-bold">🔢 Cantidad</label>
+                    <input type="number" name="cantidad" id="cantidad" class="form-control" min="1" value="1" required>
+                </div>
+                    <div class="text-center">
+                        <button type="submit" class="btn btn-success btn-lg px-4">🚀 Crear Pedido</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtro por producto -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-12">
+                    <label for="producto_id" class="form-label fw-bold">🔍 Filtrar por Producto</label>
+                    <select name="producto_id" id="producto_id" class="form-select">
+                        <option value="">Todos los productos</option>
+                        {% for p in productos %}
+                        <option value="{{ p.id }}" {% if producto_filtro and producto_filtro.id == p.id %}selected{% endif %}>{{ p.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 text-end">
+                    <button type="submit" class="btn btn-primary">📋 Filtrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabla de pedidos -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-secondary text-white">
+            <strong>Lista de Pedidos</strong>
+        </div>
+        <div class="card-body">
+            {% if pedidos %}
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Producto</th>
+                            <th>Proveedor</th>
+                            <th>Cantidad</th>
+                            <th>Estado</th>
+                            <th>Fecha Pedido</th>
+                            <th>Fecha Recepción</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for pedido in pedidos %}
+                        <tr>
+                            <td>{{ pedido.producto.nombre }}</td>
+                            <td>{{ pedido.proveedor.nombre }}</td>
+                            <td>
+                                {% if pedido.estado == 'P' or pedido.estado == 'E' %}
+                                <form method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="editar">
+                                    <input type="hidden" name="pedido_id" value="{{ pedido.id }}">
+                                    <div class="input-group input-group-sm" style="width: 120px;">
+                                        <input type="number" name="cantidad" value="{{ pedido.cantidad }}" min="1" class="form-control form-control-sm">
+                                        <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
+                                    </div>
+                                </form>
+                                {% else %}
+                                {{ pedido.cantidad }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if pedido.estado == 'P' %}
+                                    <span class="badge bg-warning text-dark">Pendiente</span>
+                                {% elif pedido.estado == 'E' %}
+                                    <span class="badge bg-info text-dark">En Proceso</span>
+                                {% elif pedido.estado == 'R' %}
+                                    <span class="badge bg-success">Recibido</span>
+                                {% elif pedido.estado == 'C' %}
+                                    <span class="badge bg-secondary">Cancelado</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ pedido.fecha_pedido|date:"d/m/Y H:i" }}</td>
+                            <td>{% if pedido.fecha_recepcion %}{{ pedido.fecha_recepcion|date:"d/m/Y" }}{% else %}-{% endif %}</td>
+                            <td>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    {% if pedido.estado == 'P' or pedido.estado == 'E' %}
+                                    <form method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="marcar_recibido">
+                                        <input type="hidden" name="pedido_id" value="{{ pedido.id }}">
+                                        <button type="submit" class="btn btn-sm btn-success">Recibido</button>
+                                    </form>
+                                    <form method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="cancelar">
+                                        <input type="hidden" name="pedido_id" value="{{ pedido.id }}">
+                                        <button type="submit" class="btn btn-sm btn-warning">Cancelar</button>
+                                    </form>
+                                    {% endif %}
+                                    <form method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="eliminar">
+                                        <input type="hidden" name="pedido_id" value="{{ pedido.id }}">
+                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('¿Eliminar este pedido?')">Eliminar</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <div class="alert alert-info mb-0">
+                    No hay pedidos registrados.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const buscarProductoBtn = document.getElementById('buscarProducto');
+        const productoCodigoInput = document.getElementById('producto_codigo');
+        const productoSelect = document.getElementById('producto');
+
+        function buscarPorCodigo() {
+            const codigo = productoCodigoInput.value.trim().toLowerCase();
+            if (!codigo) {
+                productoSelect.selectedIndex = 0;
+                return;
+            }
+
+            const opciones = Array.from(productoSelect.options);
+            const coincidencia = opciones.find(option => {
+                const valor = option.dataset.codigo ? option.dataset.codigo.toLowerCase() : '';
+                return valor === codigo;
+            });
+
+            if (coincidencia) {
+                productoSelect.value = coincidencia.value;
+                coincidencia.scrollIntoView({ block: 'nearest' });
+            } else {
+                productoSelect.selectedIndex = 0;
+                alert('No se encontró ningún producto con ese código de barras.');
+            }
+        }
+
+        buscarProductoBtn.addEventListener('click', buscarPorCodigo);
+        productoCodigoInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                buscarPorCodigo();
+            }
+        });
+    });
+</script>
+{% endblock %}

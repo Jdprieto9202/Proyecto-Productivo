@@ -1,0 +1,40 @@
+/* static/css/estilos.css */
+:root {
+    --color-primario: #28a745; /* Verde corporativo */
+    --color-secundario: #6c757d; /* Gris */
+    --fuente-principal: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    font-family: var(--fuente-principal);
+}
+
+.btn-registrar {
+    background-color: var(--color-primario);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+}
+
+h1, h2 {
+    color: var(--color-secundario);
+    text-transform: none; /* Evita mezclar mayúsculas innecesarias (Punto 11) */
+}
+.custom-select {
+    padding: 10px 15px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background-color: #fff;
+    color: #333;
+    outline: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    height: auto; /* Importante en Bootstrap 4 para que respete tu padding */
+}
+
+.custom-select:hover, .custom-select:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 5px rgba(0, 123, 255, 0.2);
+}

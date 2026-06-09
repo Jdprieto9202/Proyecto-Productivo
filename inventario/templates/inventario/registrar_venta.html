@@ -1,0 +1,429 @@
+{% extends 'inventario/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card shadow border-primary">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h4><i class="bi bi-upc-scan"></i> SGIV </h4>
+            <span id="reloj" class="badge bg-light text-dark"></span>
+        </div>
+        <div class="card-body">
+            <form id="venta-form">
+                {% csrf_token %}
+                <div class="input-group mb-4 w-50">
+                    <span class="input-group-text bg-warning"><i class="bi bi-search"></i></span>
+                    <input type="text" id="lector" class="form-control" placeholder="Escanee Código de Barras" autofocus>
+                </div>
+            </form>
+
+            <!-- Búsqueda manual por ID o Producto Manual -->
+            <div class="card mb-4 border-info">
+                <div class="card-header bg-light">
+                    <strong>🔍 Agregar Producto (ID, Código o Manual)</strong>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-6">
+                            <label for="producto-identificador" class="form-label small">Producto (ID de Producto, Código de Barras o Nombre)</label>
+                            <input type="text" id="producto-identificador" class="form-control" placeholder="Ingrese el identificador del producto">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="producto-precio" class="form-label small">Precio ($)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" id="producto-precio" class="form-control" placeholder="0.00" step="0.01" min="0">
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" id="btn-agregar-producto" class="btn btn-info w-100">Agregar</button>
+                        </div>
+                    </div>
+                    <small class="text-muted d-block mt-2">Ingrese el ID del producto, código de barras o nombre para buscar automáticamente. Si no existe, complete el precio para agregarlo manualmente.</small>
+                </div>
+            </div>
+
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Producto</th>
+                        <th width="120">Cant.</th>
+                        <th>Precio</th>
+                        <th>Subtotal</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="detalle-venta"></tbody>
+            </table>
+
+            <div class="card mb-3" style="max-width: 360px; margin: 0 auto;">
+                <div class="card-header bg-light py-2 px-3">
+                    <strong class="small">Teclado numérico</strong>
+                </div>
+                <div class="card-body py-3 px-3">
+                    <div class="row g-1 justify-content-center" id="teclado-numerico">
+                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">1</button></div>
+                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">2</button></div>
+                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">3</button></div>
+                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">4</button></div>
+                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">5</button></div>
+                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">6</button></div>
+                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">7</button></div>
+                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">8</button></div>
+                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">9</button></div>
+                        <div class="col-4"><button type="button" class="btn btn-danger w-100 btn-sm" id="tecla-clear">C</button></div>
+                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">0</button></div>
+                        <div class="col-4"><button type="button" class="btn btn-warning w-100 btn-sm" id="tecla-backspace">←</button></div>
+                    </div>
+                    <small class="text-muted d-block text-center mt-2">Use el teclado para ingresar la cantidad.</small>
+                </div>
+            </div>
+
+            <div class="row mt-4 align-items-center">
+                <div class="col-md-6">
+                    <button class="btn btn-success btn-lg shadow" onclick="registrarVenta()">
+                        <i class="bi bi-printer"></i> Finalizar, Guardar e Imprimir
+                    </button>
+                </div>
+                <div class="col-md-6 text-end">
+                    <h2 class="display-6">TOTAL: <span class="text-success">$</span><span id="gran-total">0.00</span></h2>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+    const inputLector = document.getElementById('lector');
+    const tablaVentas = document.getElementById('detalle-venta');
+    const granTotalDisplay = document.getElementById('gran-total');
+    const tecladoNumerico = document.getElementById('teclado-numerico');
+
+    let totalGeneral = 0;
+    let inputActivo = null;
+
+    tablaVentas.addEventListener('input', function(e) {
+        if (e.target.matches('.cantidad-producto')) {
+            const fila = e.target.closest('tr');
+            if (parseInt(e.target.value, 10) < 1 || e.target.value === '') {
+                e.target.value = 1;
+            }
+            e.target.dataset.pristine = 'false';
+            actualizarFilaSubtotal(fila);
+            actualizarTotal();
+        }
+    });
+
+    tablaVentas.addEventListener('focusin', function(e) {
+        if (e.target.matches('.cantidad-producto')) {
+            inputActivo = e.target;
+            if (inputActivo.value === '1') {
+                inputActivo.dataset.pristine = 'true';
+            } else {
+                inputActivo.dataset.pristine = 'false';
+            }
+        }
+    });
+
+    tablaVentas.addEventListener('click', function(e) {
+        if (e.target.matches('.cantidad-producto')) {
+            inputActivo = e.target;
+            if (inputActivo.value === '1') {
+                inputActivo.dataset.pristine = 'true';
+            } else {
+                inputActivo.dataset.pristine = 'false';
+            }
+        }
+    });
+
+    tecladoNumerico.addEventListener('click', function(e) {
+        if (!inputActivo) return;
+        if (e.target.matches('.numerico')) {
+            const numero = e.target.innerText;
+            if (inputActivo.dataset.pristine === 'true' || inputActivo.value === '0') {
+                inputActivo.value = numero;
+            } else {
+                inputActivo.value = inputActivo.value + numero;
+            }
+            inputActivo.dataset.pristine = 'false';
+            if (parseInt(inputActivo.value, 10) < 1) {
+                inputActivo.value = numero;
+            }
+            const fila = inputActivo.closest('tr');
+            actualizarFilaSubtotal(fila);
+            actualizarTotal();
+            inputActivo.focus();
+        }
+        if (e.target.id === 'tecla-clear') {
+            inputActivo.value = '0';
+            const fila = inputActivo.closest('tr');
+            actualizarFilaSubtotal(fila);
+            actualizarTotal();
+            inputActivo.focus();
+        }
+        if (e.target.id === 'tecla-backspace') {
+            let value = inputActivo.value.toString();
+            value = value.slice(0, -1) || '0';
+            inputActivo.value = value;
+            const fila = inputActivo.closest('tr');
+            actualizarFilaSubtotal(fila);
+            actualizarTotal();
+            inputActivo.focus();
+        }
+    });
+
+    inputLector.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const codigo = this.value.trim();
+            if (codigo === "") return;
+
+            fetch(`/venta/buscar-producto/${codigo}/`)
+                .then(response => {
+                    if (!response.ok) throw new Error('No existe');
+                    return response.json();
+                })
+                .then(data => {
+                    agregarFila(data);
+                    actualizarTotal();
+                    inputLector.value = "";
+                })
+                .catch(() => {
+                    alert("Producto no encontrado en la licorera.");
+                    inputLector.value = "";
+                });
+        }
+    });
+
+    // Agregar Producto Unificado (Búsqueda por ID/Código o Manual)
+    const agregarProductoBtn = document.getElementById('btn-agregar-producto');
+    const productoIdentificador = document.getElementById('producto-identificador');
+    const productoPrecio = document.getElementById('producto-precio');
+
+    agregarProductoBtn.addEventListener('click', function() {
+        procesarProducto();
+    });
+
+    [productoIdentificador, productoPrecio].forEach(input => {
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                procesarProducto();
+            }
+        });
+    });
+
+    function procesarProducto() {
+        const identificador = productoIdentificador.value.trim();
+        const precioManual = parseFloat(productoPrecio.value);
+
+        if (identificador === "") {
+            alert("Ingrese un ID, código o nombre del producto");
+            return;
+        }
+
+        // Intentar buscar por ID o código de barras
+        fetch(`/venta/buscar-producto/${identificador}/`)
+            .then(response => {
+                if (!response.ok) throw new Error('No existe en BD');
+                return response.json();
+            })
+            .then(data => {
+                // Producto encontrado en base de datos
+                agregarFila(data);
+                actualizarTotal();
+                productoIdentificador.value = "";
+                productoPrecio.value = "";
+                productoIdentificador.focus();
+            })
+            .catch(() => {
+                // Si no existe en BD, intenta agregarlo como manual
+                if (isNaN(precioManual) || precioManual <= 0) {
+                    alert("Producto no encontrado. Para agregarlo manualmente, ingrese un precio válido.");
+                    return;
+                }
+
+                // Agregar como producto manual
+                fetch('/venta/agregar-manual/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify({
+                        nombre: identificador,
+                        precio: precioManual
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        agregarFila(data.producto);
+                        actualizarTotal();
+                        productoIdentificador.value = "";
+                        productoPrecio.value = "";
+                        productoIdentificador.focus();
+                    } else {
+                        alert("Error: " + (data.message || "No se pudo agregar el producto"));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert("Error al agregar el producto");
+                });
+            });
+    }
+
+    function agregarFila(producto) {
+        const filaExistente = tablaVentas.querySelector(`tr[data-id="${producto.id}"]`);
+
+        if (filaExistente) {
+            const cantidadInput = filaExistente.querySelector('.cantidad-producto');
+            cantidadInput.value = parseInt(cantidadInput.value, 10) + 1;
+            actualizarFilaSubtotal(filaExistente);
+        } else {
+            const fila = `
+                <tr data-id="${producto.id}">
+                    <td>${producto.nombre}</td>
+                    <td><input type="number" min="1" value="1" data-pristine="true" class="form-control cantidad-producto" inputmode="numeric"></td>
+                    <td>$${parseFloat(producto.precio).toFixed(2)}</td>
+                    <td class="subtotal-producto">$${parseFloat(producto.precio).toFixed(2)}</td>
+                    <td><button type="button" class="btn btn-danger btn-sm" onclick="eliminarFila(this)">X</button></td>
+                </tr>`;
+            tablaVentas.insertAdjacentHTML('beforeend', fila);
+        }
+    }
+
+    function actualizarFilaSubtotal(fila) {
+        const cantidadInput = fila.querySelector('.cantidad-producto');
+        const precioTexto = fila.children[2].innerText;
+        const precio = parseFloat(precioTexto.replace(/[$,]/g, ''));
+        const cantidad = parseInt(cantidadInput.value, 10);
+        fila.querySelector('.subtotal-producto').innerText = `$${(precio * cantidad).toFixed(2)}`;
+    }
+
+    function actualizarTotal() {
+        let total = 0;
+        tablaVentas.querySelectorAll('tr').forEach(fila => {
+            const cantidadInput = fila.querySelector('.cantidad-producto');
+            const cantidad = cantidadInput ? parseInt(cantidadInput.value, 10) : 1;
+            const precioTexto = fila.children[2].innerText;
+            const precio = parseFloat(precioTexto.replace(/[$,]/g, ''));
+            total += cantidad * precio;
+        });
+        totalGeneral = total;
+        granTotalDisplay.innerText = totalGeneral.toFixed(2);
+    }
+
+    function eliminarFila(boton) {
+        boton.closest('tr').remove();
+        actualizarTotal();
+    }
+
+    function obtenerProductosDelCarrito() {
+        const productos = [];
+        tablaVentas.querySelectorAll('tr').forEach(fila => {
+            const id = fila.getAttribute('data-id');
+            const nombre = fila.children[0].innerText.trim();
+            const cantidadInput = fila.querySelector('.cantidad-producto');
+            const cantidad = cantidadInput ? parseInt(cantidadInput.value, 10) : 1;
+            const precioTexto = fila.children[2].innerText;
+            const precio = parseFloat(precioTexto.replace(/[$,]/g, ''));
+
+            if (id && nombre !== "" && cantidad > 0) {
+                productos.push({
+                    id,
+                    nombre,
+                    cantidad,
+                    precio
+                });
+            }
+        });
+        return productos;
+    }
+
+    function registrarVenta() {
+        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || getCookie('csrftoken');
+        const productosEnVenta = obtenerProductosDelCarrito();
+
+        if (productosEnVenta.length === 0) {
+            alert("No hay productos en la venta.");
+            return;
+        }
+
+        const datosVenta = {
+            productos: productosEnVenta,
+            total_general: totalGeneral.toFixed(2)
+        };
+
+        fetch('/venta/registrar/', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify(datosVenta)
+        })
+        .then(response => response.json().then(data => {
+            if (!response.ok) {
+                throw new Error(data.message || response.statusText || 'Error de red');
+            }
+            return data;
+        }))
+        .then(data => {
+            if (data.success) {
+                alert("Venta procesada con éxito.");
+                window.print();
+                location.reload();
+            } else {
+                alert("Error de venta: " + (data.message || 'No se pudo procesar la venta.'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Ocurrió un error al procesar la venta.');
+        });
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            document.cookie.split(';').forEach(cookie => {
+                const [key, value] = cookie.trim().split('=');
+                if (key === name) cookieValue = decodeURIComponent(value);
+            });
+        }
+        return cookieValue;
+    }
+
+    function formatearHora(fecha) {
+        const dia = fecha.getDate().toString().padStart(2, '0');
+        const mes = (fecha.getMonth() + 1).toString().padStart(2, '0');
+        const año = fecha.getFullYear();
+        const hora = fecha.getHours().toString().padStart(2, '0');
+        const min = fecha.getMinutes().toString().padStart(2, '0');
+        const seg = fecha.getSeconds().toString().padStart(2, '0');
+        return `${dia}/${mes}/${año} ${hora}:${min}:${seg}`;
+    }
+
+    function iniciarRelojServidor() {
+        let tiempoServidor = new Date('{{ hora_servidor }}');
+        const reloj = document.getElementById('reloj');
+        if (!reloj) return;
+
+        function actualizarReloj() {
+            reloj.innerText = formatearHora(tiempoServidor);
+            tiempoServidor = new Date(tiempoServidor.getTime() + 1000);
+        }
+
+        actualizarReloj();
+        setInterval(actualizarReloj, 1000);
+    }
+
+    iniciarRelojServidor();
+
+    console.log("SGIV: Sistema de escaneo listo y conectado.");
+</script>
+{% endblock %}

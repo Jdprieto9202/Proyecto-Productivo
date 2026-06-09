@@ -1,0 +1,47 @@
+/* Hacer que todos los labels del formulario estén en negrita */
+.form-row label,
+.field-box label,
+fieldset.module h2,
+fieldset.module label {
+    font-weight: bold !important;
+}
+
+/* Asegurar que los labels de los campos de formulario estén en negrita */
+label {
+    font-weight: bold !important;
+}
+
+/* Labels específicos del formulario de producto */
+.field-identificador label,
+.field-nombre label,
+.field-codigo_barras label,
+.field-precio label,
+.field-stock label,
+.field-proveedor label,
+.field-fecha_vencimiento label,
+.field-stock_minimo label {
+    font-weight: bold !important;
+}
+
+/* Labels específicos del formulario de proveedor */
+.field-direccion label,
+.field-telefono label {
+    font-weight: bold !important;
+}
+
+/* Labels específicos del formulario de venta */
+.field-fecha label,
+.field-valor_total label,
+.field-producto_nombre label,
+.field-cantidad label,
+.field-precio_unitario label,
+.field-codigo_barras label,
+.field-fecha_vencimiento label {
+    font-weight: bold !important;
+}
+
+/* Labels específicos del formulario de pedido proveedor */
+.field-estado label,
+.field-notas label {
+    font-weight: bold !important;
+}

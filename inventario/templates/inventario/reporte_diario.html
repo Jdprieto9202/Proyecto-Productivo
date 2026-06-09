@@ -1,0 +1,183 @@
+{% extends 'inventario/base.html' %}
+
+{% block content %}
+<div class="container mt-4 report-page {% if selected_width == '58' %}report-58{% endif %}">
+    <div class="d-flex justify-content-between align-items-center no-print">
+        <h1>Reporte de Ventas - {{ periodo }}</h1>
+        <button type="button" onclick="printReport()" class="btn btn-success">
+            🖨️ Imprimir Reporte
+        </button>
+    </div>
+
+    <form method="get" class="row g-3 align-items-end no-print mb-3">
+        <div class="col-auto">
+            <label class="form-label">Día</label>
+            <input type="date" name="fecha" value="{{ selected_fecha }}" class="form-control">
+        </div>
+        <div class="col-auto">
+            <label class="form-label">Mes</label>
+            <input type="month" name="mes" value="{{ selected_mes }}" class="form-control">
+        </div>
+        <div class="col-auto">
+            <label class="form-label">Ancho de impresión</label>
+            <select id="widthSelect" name="width" class="form-select">
+                <option value="80" {% if selected_width == '80' %}selected{% endif %}>80 mm</option>
+                <option value="58" {% if selected_width == '58' %}selected{% endif %}>57-58 mm</option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a href="{% url 'reporte_diario' %}" class="btn btn-secondary">Restablecer</a>
+        </div>
+    </form>
+
+    <hr>
+
+    {% if detalles %}
+        {% regroup detalles by venta.id as detalles_por_venta %}
+        
+        {% for grupo in detalles_por_venta %}
+            <div class="card mb-3 border-info">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>Factura #{{ grupo.grouper }}</strong>
+                        <div class="small">{{ grupo.list.0.venta.fecha|date:"d/m/Y H:i:s" }}</div>
+                    </div>
+                    <form method="post" onsubmit="return confirm('¿Eliminar esta factura?')">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="eliminar_venta">
+                        <input type="hidden" name="venta_id" value="{{ grupo.list.0.venta.id }}">
+                        <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+                    </form>
+                </div>
+                <table class="table table-sm table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th width="80" class="text-center">Cantidad</th>
+                            <th width="100" class="text-end">Precio Unit.</th>
+                            <th width="100" class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for detalle in grupo.list %}
+                        <tr>
+                            <td>{{ detalle.producto.nombre }}</td>
+                            <td class="text-center">{{ detalle.cantidad }}</td>
+                            <td class="text-end">${{ detalle.precio_unitario }}</td>
+                            <td class="text-end"><strong>${{ detalle.subtotal }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="card-footer text-end">
+                    <strong>Total Factura: </strong>
+                    <span class="badge bg-success p-2" style="font-size: 1.1rem;">
+                        ${{ grupo.list.0.venta.valor_total }}
+                    </span>
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="alert alert-info text-center">
+            <strong>No hay ventas registradas para este período.</strong>
+        </div>
+    {% endif %}
+
+    <hr class="my-4">
+
+    <div class="row mt-4">
+        <div class="col-md-6"></div>
+        <div class="col-md-6">
+            <div class="card border-success">
+                <div class="card-body text-end">
+                    <h4>TOTAL DEL PERÍODO</h4>
+                    <h2 class="text-success"><strong>${{ total_dia }}</strong></h2>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        .no-print, nav, footer, .btn {
+            display: none !important;
+        }
+        body, .report-page {
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .report-page {
+            max-width: 80mm !important;
+        }
+        .report-page.report-58 {
+            max-width: 57mm !important;
+        }
+        .report-page .card,
+        .report-page .table {
+            width: 100% !important;
+            max-width: 100% !important;
+            page-break-inside: avoid !important;
+        }
+        .report-page .card {
+            margin-bottom: 0.5rem !important;
+        }
+        .report-page .card-header,
+        .report-page .card-footer,
+        .report-page .table th,
+        .report-page .table td {
+            padding: 0.35rem !important;
+            font-size: 0.82rem !important;
+        }
+        .report-page h1,
+        .report-page h4,
+        .report-page h2 {
+            font-size: 1rem !important;
+            margin: 0.2rem 0 !important;
+        }
+        .report-page .table {
+            border-collapse: collapse !important;
+        }
+        .report-page .table th,
+        .report-page .table td {
+            border: 1px solid #dee2e6 !important;
+        }
+        .report-page .card-body,
+        .report-page .card-footer,
+        .report-page .card-header {
+            padding: 0.35rem !important;
+        }
+        @page {
+            size: 80mm auto;
+            margin: 3mm;
+        }
+    }
+</style>
+
+<script>
+    function setDynamicPrintStyle(width) {
+        let printStyle = document.getElementById('dynamicPrintStyle');
+        if (!printStyle) {
+            printStyle = document.createElement('style');
+            printStyle.id = 'dynamicPrintStyle';
+            document.head.appendChild(printStyle);
+        }
+        const size = width === '58' ? '57mm auto' : '80mm auto';
+        const maxWidth = width === '58' ? '57mm' : '80mm';
+        printStyle.textContent = `
+            @page { size: ${size}; margin: 3mm; }
+            @media print {
+                body, .report-page { max-width: ${maxWidth} !important; }
+            }
+        `;
+    }
+
+    function printReport() {
+        const width = document.getElementById('widthSelect')?.value || '80';
+        setDynamicPrintStyle(width);
+        window.print();
+    }
+</script>
+{% endblock %}
