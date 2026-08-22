@@ -362,12 +362,13 @@ main, .container-main, div[role="main"] {
     document.addEventListener('DOMContentLoaded', function() {
         let formularioAEliminar = null;
 
-        document.querySelectorAll('.form-eliminar-venta').forEach(function(form) {
-            form.addEventListener('submit', function(e) {
+        document.addEventListener('submit', function(e) {
+            const form = e.target;
+            if (form.classList.contains('form-eliminar-venta')) {
                 e.preventDefault();
-                formularioAEliminar = this;
+                formularioAEliminar = form;
 
-                const mensaje = this.getAttribute('data-mensaje') || '¿Deseas eliminar este registro?';
+                const mensaje = form.getAttribute('data-mensaje') || '¿Deseas eliminar este registro?';
                 
                 const titleEl = document.getElementById('appConfirmTitle');
                 const msgEl = document.getElementById('appConfirmMessage');
@@ -381,19 +382,26 @@ main, .container-main, div[role="main"] {
                     btnOk.textContent = 'Sí, eliminar';
                 }
 
-                $('#appConfirmModal').modal('show');
-            });
+                if (typeof $ !== 'undefined' && $('#appConfirmModal').modal) {
+                    $('#appConfirmModal').modal('show');
+                } else if (typeof bootstrap !== 'undefined') {
+                    const modal = new bootstrap.Modal(document.getElementById('appConfirmModal'));
+                    modal.show();
+                }
+            }
         });
 
         const btnOk = document.getElementById('appConfirmOk');
         if (btnOk) {
             btnOk.addEventListener('click', function() {
                 if (formularioAEliminar) {
-                    formularioAEliminar.submit();
+                    // Remover clase para evitar re-interceptar el evento submit
+                    formularioAEliminar.classList.remove('form-eliminar-venta');
+                    // Envío nativo del formulario preservando el token CSRF
+                    HTMLFormElement.prototype.submit.call(formularioAEliminar);
                 }
             });
         }
     });
-
 </script>
 {% endblock %}

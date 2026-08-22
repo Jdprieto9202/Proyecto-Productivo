@@ -1,24 +1,21 @@
+import json
+import time
+from decimal import Decimal
+from types import SimpleNamespace
+from datetime import datetime, time as dt_time, timedelta
+from urllib.parse import urlencode
+
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse, request
+from django.http import JsonResponse
 from django.db import transaction
 from django.db.models import F, Sum
-from datetime import timedelta, datetime
-from .models import Producto, Venta, DetalleVenta, PedidoProveedor, Proveedor
 from django.utils import timezone
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-import json
-from types import SimpleNamespace
-from decimal import Decimal
-import time
-from urllib.parse import urlencode
-from django.shortcuts import redirect, render
 from django.urls import reverse
 
-from django.contrib.auth import authenticate, login
-from django.shortcuts import redirect, render
-
+from .models import Producto, Venta, DetalleVenta, PedidoProveedor, Proveedor
 
 def inicio(request):
     # Si el usuario ya está autenticado, lo enviamos directamente a la app
@@ -429,6 +426,8 @@ def agregar_producto_manual(request):
     
     return JsonResponse({'success': False, 'message': 'Método no permitido'}, status=405)
 
+
+
 @login_required(login_url="inicio")
 def reporte_ventas_diario(request):
     if request.method == "POST":
@@ -451,7 +450,6 @@ def reporte_ventas_diario(request):
         width_post = request.POST.get("width", "").strip()
 
         params = {}
-        # Priorizar siempre la fecha sobre el mes si ambas están presentes
         if fecha_post:
             params["fecha"] = fecha_post
         elif mes_post:
@@ -465,7 +463,10 @@ def reporte_ventas_diario(request):
             return redirect(f"{url_base}?{urlencode(params)}")
         return redirect("reporte_diario")
 
-    hoy = timezone.now().date()
+    # Obtener fecha actual en la zona horaria local (Colombia)
+    ahora_local = timezone.localtime(timezone.now())
+    hoy = ahora_local.date()
+    
     fecha_str = request.GET.get("fecha", "").strip()
     mes_str = request.GET.get("mes", "").strip()
     ancho_impresion = request.GET.get("width", "88")
@@ -473,30 +474,33 @@ def reporte_ventas_diario(request):
     filtro_fecha = None
     filtro_mes = None
 
-    # Intentar parsear fecha completa
     if fecha_str:
         try:
             filtro_fecha = datetime.strptime(fecha_str, "%Y-%m-%d").date()
         except ValueError:
             filtro_fecha = None
 
-    # Intentar parsear mes si no hay fecha válida
     if not filtro_fecha and mes_str:
         try:
             filtro_mes = datetime.strptime(mes_str, "%Y-%m").date()
         except ValueError:
             filtro_mes = None
 
-    # Aplicar filtros según la entrada
+    # Helper para construir rango consciente de la zona horaria
+    tz = timezone.get_current_timezone()
+
     if filtro_fecha:
-        ventas = Venta.objects.filter(fecha__date=filtro_fecha).order_by("-fecha")
+        inicio_dia = timezone.make_aware(datetime.combine(filtro_fecha, dt_time.min), tz)
+        fin_dia = timezone.make_aware(datetime.combine(filtro_fecha, dt_time.max), tz)
+
+        ventas = Venta.objects.filter(fecha__range=(inicio_dia, fin_dia)).order_by("-fecha")
         detalles = (
-            DetalleVenta.objects.filter(venta__fecha__date=filtro_fecha)
+            DetalleVenta.objects.filter(venta__fecha__range=(inicio_dia, fin_dia))
             .select_related("venta", "producto")
             .order_by("venta__fecha")
         )
         periodo = filtro_fecha.strftime("%d/%m/%Y")
-        mes_str = "" # Limpiar mes_str para evitar inconsistencias en el frontend
+        mes_str = ""
     elif filtro_mes:
         ventas = Venta.objects.filter(
             fecha__year=filtro_mes.year, fecha__month=filtro_mes.month
@@ -512,9 +516,12 @@ def reporte_ventas_diario(request):
         periodo = filtro_mes.strftime("%m/%Y")
         fecha_str = ""
     else:
-        ventas = Venta.objects.filter(fecha__date=hoy).order_by("-fecha")
+        inicio_dia = timezone.make_aware(datetime.combine(hoy, dt_time.min), tz)
+        fin_dia = timezone.make_aware(datetime.combine(hoy, dt_time.max), tz)
+
+        ventas = Venta.objects.filter(fecha__range=(inicio_dia, fin_dia)).order_by("-fecha")
         detalles = (
-            DetalleVenta.objects.filter(venta__fecha__date=hoy)
+            DetalleVenta.objects.filter(venta__fecha__range=(inicio_dia, fin_dia))
             .select_related("venta", "producto")
             .order_by("venta__fecha")
         )
