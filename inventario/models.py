@@ -39,7 +39,7 @@ class Venta(models.Model):
 # En lugar de usar la clase directa Producto, usa el nombre como string
 class DetalleVenta(models.Model):
     venta = models.ForeignKey(Venta, related_name='detalles', on_delete=models.CASCADE)
-    producto = models.ForeignKey('Producto', on_delete=models.CASCADE)
+    producto = models.ForeignKey('Producto', on_delete=models.CASCADE, null=True, blank=True)
     cantidad = models.PositiveIntegerField()
     precio_unitario = models.DecimalField(max_digits=10, decimal_places=2)
     subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
@@ -61,3 +61,42 @@ class PedidoProveedor(models.Model):
 
     def __str__(self):
         return f"Pedido {self.id} - {self.producto.nombre} ({self.get_estado_display()})"
+
+
+class Tienda(models.Model):
+    nombre = models.CharField(max_length=150, help_text='Nombre de la tienda (ej. Panadería La Esperanza)')
+    es_tipo = models.CharField(max_length=50, blank=True, help_text='Tipo de establecimiento (ej. Panadería)')
+    direccion = models.CharField(max_length=250, blank=True)
+    telefono = models.CharField(max_length=50, blank=True)
+    correo = models.EmailField(blank=True)
+    mensaje_cabecera = models.CharField(max_length=200, blank=True, help_text='Texto breve que se muestra en la página de inicio o tickets')
+    logo = models.ImageField(upload_to='tienda_logos/', blank=True, null=True)
+    activo = models.BooleanField(default=True, help_text='Marcar como la tienda activa por defecto')
+
+    class Meta:
+        verbose_name = 'tienda'
+        verbose_name_plural = 'tiendas'
+
+    def __str__(self):
+        return self.nombre
+
+from django.db import models
+
+
+class Tienda(models.Model):
+    nombre = models.CharField(max_length=150)
+    es_tipo = models.CharField(
+        max_length=100, blank=True, null=True, verbose_name='Tipo de tienda'
+    )
+    direccion = models.CharField(max_length=255, blank=True, null=True)
+    telefono = models.CharField(max_length=50, blank=True, null=True)
+    mensaje_cabecera = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text='Mensaje para encabezado/pie de factura',
+    )
+    activo = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.nombre

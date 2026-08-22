@@ -38,3 +38,76 @@ h1, h2 {
     border-color: #007bff;
     box-shadow: 0 0 5px rgba(0, 123, 255, 0.2);
 }
+
+/* 1. Ocultar el ticket durante la navegación normal en la página */
+#ticket-impresion {
+    display: none;
+}
+
+/* 2. Reglas exclusivas para el momento de imprimir (window.print) */
+@media print {
+    /* No ocultar todo el body: en su lugar ocultar elementos de la UI y permitir
+       que los contenedores de reporte (ej. #ticket-impresion o .report-page)
+       se muestren correctamente en impresión. */
+    .no-print, nav, footer, .btn {
+        display: none !important;
+    }
+
+    /* Asegurar que el cuerpo sea visible y con color de impresión */
+    body {
+        visibility: visible !important;
+        background: #fff !important;
+        color: #000 !important;
+        -webkit-print-color-adjust: exact !important;
+    }
+
+    /* Compatibilidad: si existe un contenedor con id #ticket-impresion, mostrarlo */
+    #ticket-impresion {
+        display: block !important;
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        width: 80mm !important;
+        max-width: 80mm !important;
+        margin: 0 !important;
+        padding: 2mm !important;
+        background: #fff !important;
+        color: #000 !important;
+        font-family: 'Courier New', Courier, monospace !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Asegurar que las plantillas actuales que usan .report-page también se impriman */
+    .report-page {
+        width: 80mm !important;
+        max-width: 80mm !important;
+        margin: 0 !important;
+        padding: 2mm !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Forzar html/body a comportamiento de bloque para evitar reglas inline que
+       pongan display:flex y centren el contenido fuera del área imprimible. */
+    html, body {
+        display: block !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        align-items: normal !important;
+        justify-content: normal !important;
+        overflow: visible !important;
+    }
+
+    .report-page, #ticket-impresion {
+        display: block !important;
+        position: static !important;
+        left: auto !important;
+        top: auto !important;
+    }
+
+    /* Asegura impresión de colores de fondo si el navegador lo permite */
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+}

@@ -8,6 +8,7 @@
             <span id="reloj" class="badge bg-light text-dark"></span>
         </div>
         <div class="card-body">
+            <div id="mensaje-venta" class="alert d-none" role="alert"></div>
             <form id="venta-form">
                 {% csrf_token %}
                 <div class="input-group mb-4 w-50">
@@ -23,16 +24,20 @@
                 </div>
                 <div class="card-body">
                     <div class="row g-2 align-items-end">
-                        <div class="col-md-6">
+                        <div class="col-md-5">
                             <label for="producto-identificador" class="form-label small">Producto (ID de Producto, Código de Barras o Nombre)</label>
                             <input type="text" id="producto-identificador" class="form-control" placeholder="Ingrese el identificador del producto">
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label for="producto-precio" class="form-label small">Precio ($)</label>
                             <div class="input-group">
                                 <span class="input-group-text">$</span>
-                                <input type="number" id="producto-precio" class="form-control" placeholder="0.00" step="0.01" min="0">
+                                <input type="number" id="producto-precio" class="form-control" placeholder="0.00" step="0.01" min="0" inputmode="decimal">
                             </div>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="producto-cantidad" class="form-label small">Cantidad</label>
+                            <input type="number" id="producto-cantidad" class="form-control" min="1" value="1" inputmode="numeric">
                         </div>
                         <div class="col-md-2">
                             <button type="button" id="btn-agregar-producto" class="btn btn-info w-100">Agregar</button>
@@ -57,24 +62,25 @@
 
             <div class="card mb-3" style="max-width: 360px; margin: 0 auto;">
                 <div class="card-header bg-light py-2 px-3">
-                    <strong class="small">Teclado numérico</strong>
+                    <strong class="small">Teclado numérico<imprimirIframe/strong>
                 </div>
                 <div class="card-body py-3 px-3">
                     <div class="row g-1 justify-content-center" id="teclado-numerico">
-                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">1</button></div>
-                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">2</button></div>
-                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">3</button></div>
-                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">4</button></div>
-                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">5</button></div>
-                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">6</button></div>
-                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">7</button></div>
-                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">8</button></div>
-                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">9</button></div>
-                        <div class="col-4"><button type="button" class="btn btn-danger w-100 btn-sm" id="tecla-clear">C</button></div>
-                        <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">0</button></div>
-                        <div class="col-4"><button type="button" class="btn btn-warning w-100 btn-sm" id="tecla-backspace">←</button></div>
+                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">1</button></div>
+                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">2</button></div>
+                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">3</button></div>
+                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">4</button></div>
+                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">5</button></div>
+                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">6</button></div>
+                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">7</button></div>
+                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">8</button></div>
+                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">9</button></div>
+                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm" id="tecla-decimal">.</button></div>
+                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">0</button></div>
+                        <div class="col-3"><button type="button" class="btn btn-danger w-100 btn-sm" id="tecla-clear">C</button></div>
+                        <div class="col-3"><button type="button" class="btn btn-warning w-100 btn-sm" id="tecla-backspace">←</button></div>
                     </div>
-                    <small class="text-muted d-block text-center mt-2">Use el teclado para ingresar la cantidad.</small>
+                    <small class="text-muted d-block text-center mt-2">Use el teclado para ingresar la cantidad o el precio.</small>
                 </div>
             </div>
 
@@ -92,7 +98,70 @@
     </div>
 </div>
 
+<!-- Ticket impreso se genera dinámicamente (no HTML estático en la página) -->
+
 <script>
+
+// Modal for selecting lot when multiple matches exist
+const selectLotModalHtml = `
+<div id="selectLotModal" class="select-lot-modal" style="display:none; position:fixed; inset:0; z-index:2050;">
+    <div style="position:absolute; inset:0; background:rgba(0,0,0,0.45);"></div>
+    <div style="position:relative; width:480px; margin:6% auto; background:#fff; border-radius:6px; padding:16px;">
+        <h5 id="selectLotTitle">Selecciona lote</h5>
+        <div id="selectLotList" style="max-height:300px; overflow:auto; margin-top:12px;"></div>
+        <div class="text-end mt-3">
+            <button id="selectLotCancel" class="btn btn-outline-secondary btn-sm">Cancelar</button>
+        </div>
+    </div>
+</div>`;
+document.body.insertAdjacentHTML('beforeend', selectLotModalHtml);
+const selectLotModal = document.getElementById('selectLotModal');
+const selectLotList = document.getElementById('selectLotList');
+const selectLotCancel = document.getElementById('selectLotCancel');
+selectLotCancel.addEventListener('click', () => selectLotModal.style.display = 'none');
+
+function showLotChooser(matches, onSelect) {
+    selectLotList.innerHTML = '';
+
+    // 1. Ordenar por fecha de vencimiento (PEPS)
+    matches.sort((a, b) => {
+        if (!a.fecha_vencimiento) return 1;
+        if (!b.fecha_vencimiento) return -1;
+        return new Date(a.fecha_vencimiento) - new Date(b.fecha_vencimiento);
+    });
+
+    // 2. Renderizar lista ordenada
+    matches.forEach((m, index) => {
+        const fecha = m.fecha_vencimiento ? (new Date(m.fecha_vencimiento)).toLocaleDateString() : 'Sin fecha';
+        const esMasProximo = index === 0 && m.fecha_vencimiento;
+        
+        const item = document.createElement('div');
+        item.className = `lot-row p-2 border rounded mb-2 d-flex justify-content-between align-items-center ${esMasProximo ? 'border-primary bg-light' : ''}`;
+        
+        item.innerHTML = `
+            <div>
+                <strong>${m.nombre}</strong>
+                ${esMasProximo ? '<span class="badge bg-warning text-dark ms-2">Próximo a vencer</span>' : ''}
+                <div class="small text-muted">Fecha: ${fecha} · Stock: ${m.stock}</div>
+            </div>
+            <div>
+                <button class="btn ${esMasProximo ? 'btn-success' : 'btn-primary'} btn-sm">
+                    ${esMasProximo ? 'Seleccionar (Sugerido)' : 'Seleccionar'}
+                </button>
+            </div>
+        `;
+        
+        item.querySelector('button').addEventListener('click', () => {
+            selectLotModal.style.display = 'none';
+            onSelect(m);
+        });
+        
+        selectLotList.appendChild(item);
+    });
+
+    selectLotModal.style.display = 'block';
+}
+
 
     const inputLector = document.getElementById('lector');
     const tablaVentas = document.getElementById('detalle-venta');
@@ -101,6 +170,19 @@
 
     let totalGeneral = 0;
     let inputActivo = null;
+
+    function mostrarMensaje(texto, tipo = 'info') {
+        const mensaje = document.getElementById('mensaje-venta');
+        mensaje.className = `alert alert-${tipo} alert-dismissible fade show`;
+        mensaje.innerHTML = `${texto}<button type="button" class="close" data-dismiss="alert" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>`;
+        mensaje.classList.remove('d-none');
+    }
+
+    function ocultarMensaje() {
+        const mensaje = document.getElementById('mensaje-venta');
+        mensaje.className = 'alert d-none';
+        mensaje.innerHTML = '';
+    }
 
     tablaVentas.addEventListener('input', function(e) {
         if (e.target.matches('.cantidad-producto')) {
@@ -112,12 +194,22 @@
             actualizarFilaSubtotal(fila);
             actualizarTotal();
         }
+
+        if (e.target.matches('.precio-producto')) {
+            const fila = e.target.closest('tr');
+            const valor = parseFloat(e.target.value);
+            if (isNaN(valor) || valor < 0) {
+                e.target.value = 0;
+            }
+            actualizarFilaSubtotal(fila);
+            actualizarTotal();
+        }
     });
 
     tablaVentas.addEventListener('focusin', function(e) {
-        if (e.target.matches('.cantidad-producto')) {
+        if (e.target.matches('.cantidad-producto, .precio-producto')) {
             inputActivo = e.target;
-            if (inputActivo.value === '1') {
+            if (inputActivo.value === '' || inputActivo.value === '0' || inputActivo.dataset.pristine === 'true') {
                 inputActivo.dataset.pristine = 'true';
             } else {
                 inputActivo.dataset.pristine = 'false';
@@ -126,9 +218,9 @@
     });
 
     tablaVentas.addEventListener('click', function(e) {
-        if (e.target.matches('.cantidad-producto')) {
+        if (e.target.matches('.cantidad-producto, .precio-producto')) {
             inputActivo = e.target;
-            if (inputActivo.value === '1') {
+            if (inputActivo.value === '' || inputActivo.value === '0' || inputActivo.dataset.pristine === 'true') {
                 inputActivo.dataset.pristine = 'true';
             } else {
                 inputActivo.dataset.pristine = 'false';
@@ -140,34 +232,51 @@
         if (!inputActivo) return;
         if (e.target.matches('.numerico')) {
             const numero = e.target.innerText;
-            if (inputActivo.dataset.pristine === 'true' || inputActivo.value === '0') {
+            if (inputActivo.dataset.pristine === 'true' || inputActivo.value === '0' || inputActivo.value === '') {
                 inputActivo.value = numero;
             } else {
                 inputActivo.value = inputActivo.value + numero;
             }
             inputActivo.dataset.pristine = 'false';
-            if (parseInt(inputActivo.value, 10) < 1) {
-                inputActivo.value = numero;
-            }
             const fila = inputActivo.closest('tr');
-            actualizarFilaSubtotal(fila);
-            actualizarTotal();
+            if (fila) {
+                actualizarFilaSubtotal(fila);
+                actualizarTotal();
+            }
+            inputActivo.focus();
+        }
+        if (e.target.id === 'tecla-decimal') {
+            if (!inputActivo.value.includes('.')) {
+                if (inputActivo.value === '' || inputActivo.dataset.pristine === 'true') {
+                    inputActivo.value = '0.';
+                } else {
+                    inputActivo.value = inputActivo.value + '.';
+                }
+                inputActivo.dataset.pristine = 'false';
+            }
             inputActivo.focus();
         }
         if (e.target.id === 'tecla-clear') {
             inputActivo.value = '0';
             const fila = inputActivo.closest('tr');
-            actualizarFilaSubtotal(fila);
-            actualizarTotal();
+            if (fila) {
+                actualizarFilaSubtotal(fila);
+                actualizarTotal();
+            }
             inputActivo.focus();
         }
         if (e.target.id === 'tecla-backspace') {
             let value = inputActivo.value.toString();
             value = value.slice(0, -1) || '0';
+            if (value === '.' || value === '-0' || value === '-0.') {
+                value = '0';
+            }
             inputActivo.value = value;
             const fila = inputActivo.closest('tr');
-            actualizarFilaSubtotal(fila);
-            actualizarTotal();
+            if (fila) {
+                actualizarFilaSubtotal(fila);
+                actualizarTotal();
+            }
             inputActivo.focus();
         }
     });
@@ -178,18 +287,28 @@
             const codigo = this.value.trim();
             if (codigo === "") return;
 
-            fetch(`/venta/buscar-producto/${codigo}/`)
+            fetch(`/venta/buscar-producto/${encodeURIComponent(codigo)}/`)
                 .then(response => {
                     if (!response.ok) throw new Error('No existe');
                     return response.json();
                 })
                 .then(data => {
-                    agregarFila(data);
-                    actualizarTotal();
+                    if (data.matches && Array.isArray(data.matches) && data.matches.length > 1) {
+                        // Mostrar selector de lotes
+                        showLotChooser(data.matches, (selected) => {
+                            agregarFila(selected);
+                            actualizarTotal();
+                        });
+                    } else {
+                        // Soporta ambos formatos: objeto directo o objeto con single result
+                        const prod = data.matches && data.matches.length === 1 ? data.matches[0] : data;
+                        agregarFila(prod);
+                        actualizarTotal();
+                    }
                     inputLector.value = "";
                 })
                 .catch(() => {
-                    alert("Producto no encontrado en la licorera.");
+                    mostrarMensaje('Producto no encontrado en la licorera.', 'warning');
                     inputLector.value = "";
                 });
         }
@@ -199,12 +318,13 @@
     const agregarProductoBtn = document.getElementById('btn-agregar-producto');
     const productoIdentificador = document.getElementById('producto-identificador');
     const productoPrecio = document.getElementById('producto-precio');
+    const productoCantidad = document.getElementById('producto-cantidad');
 
     agregarProductoBtn.addEventListener('click', function() {
         procesarProducto();
     });
 
-    [productoIdentificador, productoPrecio].forEach(input => {
+    [productoIdentificador, productoPrecio, productoCantidad].forEach(input => {
         input.addEventListener('keypress', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
@@ -213,33 +333,78 @@
         });
     });
 
+    productoPrecio.addEventListener('focusin', function() {
+        inputActivo = productoPrecio;
+        inputActivo.dataset.pristine = (inputActivo.value === '' || inputActivo.value === '0') ? 'true' : 'false';
+    });
+
+    productoPrecio.addEventListener('click', function() {
+        inputActivo = productoPrecio;
+        inputActivo.dataset.pristine = (inputActivo.value === '' || inputActivo.value === '0') ? 'true' : 'false';
+    });
+
+    productoCantidad.addEventListener('focusin', function() {
+        inputActivo = productoCantidad;
+        inputActivo.dataset.pristine = (inputActivo.value === '' || inputActivo.value === '0' || inputActivo.value === '1') ? 'true' : 'false';
+    });
+
+    productoCantidad.addEventListener('click', function() {
+        inputActivo = productoCantidad;
+        inputActivo.dataset.pristine = (inputActivo.value === '' || inputActivo.value === '0' || inputActivo.value === '1') ? 'true' : 'false';
+    });
+
     function procesarProducto() {
         const identificador = productoIdentificador.value.trim();
         const precioManual = parseFloat(productoPrecio.value);
+        const cantidadManual = parseInt(productoCantidad.value, 10) || 1;
 
         if (identificador === "") {
-            alert("Ingrese un ID, código o nombre del producto");
+            mostrarMensaje('Ingrese un ID, código o nombre del producto.', 'warning');
             return;
         }
 
         // Intentar buscar por ID o código de barras
-        fetch(`/venta/buscar-producto/${identificador}/`)
+            fetch(`/venta/buscar-producto/${encodeURIComponent(identificador)}/`)
             .then(response => {
                 if (!response.ok) throw new Error('No existe en BD');
                 return response.json();
             })
             .then(data => {
+                // Si hay varias coincidencias, mostrar selector de lote
+                if (data.matches && Array.isArray(data.matches) && data.matches.length > 1) {
+                    showLotChooser(data.matches, (selected) => {
+                        if (selected.stock <= 0) {
+                            mostrarMensaje(`No hay unidades disponibles de ${selected.nombre}.`, 'warning');
+                            return;
+                        }
+                        agregarFila(selected, cantidadManual);
+                        actualizarTotal();
+                        productoIdentificador.value = "";
+                        productoPrecio.value = "";
+                        productoCantidad.value = 1;
+                        productoIdentificador.focus();
+                    });
+                    return;
+                }
+
+                const prod = data.matches && data.matches.length === 1 ? data.matches[0] : data;
+                if (prod.stock <= 0) {
+                    mostrarMensaje(`No hay unidades disponibles de ${prod.nombre}.`, 'warning');
+                    return;
+                }
+
                 // Producto encontrado en base de datos
-                agregarFila(data);
+                agregarFila(prod, cantidadManual);
                 actualizarTotal();
                 productoIdentificador.value = "";
                 productoPrecio.value = "";
+                productoCantidad.value = 1;
                 productoIdentificador.focus();
             })
             .catch(() => {
                 // Si no existe en BD, intenta agregarlo como manual
                 if (isNaN(precioManual) || precioManual <= 0) {
-                    alert("Producto no encontrado. Para agregarlo manualmente, ingrese un precio válido.");
+                    mostrarMensaje('Producto no encontrado. Para agregarlo manualmente, ingrese un precio válido.', 'warning');
                     return;
                 }
 
@@ -257,47 +422,62 @@
                 })
                 .then(response => response.json())
                 .then(data => {
-                    if (data.success) {
-                        agregarFila(data.producto);
+                        if (data.success) {
+                        agregarFila(data.producto, cantidadManual);
                         actualizarTotal();
                         productoIdentificador.value = "";
                         productoPrecio.value = "";
+                        productoCantidad.value = 1;
                         productoIdentificador.focus();
                     } else {
-                        alert("Error: " + (data.message || "No se pudo agregar el producto"));
+                        mostrarMensaje('No se pudo agregar el producto: ' + (data.message || 'Error desconocido'), 'danger');
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    alert("Error al agregar el producto");
+                    mostrarMensaje('No se pudo agregar el producto. Intente nuevamente.', 'danger');
                 });
             });
     }
 
-    function agregarFila(producto) {
-        const filaExistente = tablaVentas.querySelector(`tr[data-id="${producto.id}"]`);
+    function agregarFila(producto, cantidad = 1) {
+        const stockDisponible = producto.stock ?? 0;
+        if (stockDisponible <= 0 && producto.id !== 0) {
+            mostrarMensaje(`No hay unidades disponibles de ${producto.nombre}.`, 'warning');
+            return;
+        }
 
+        const filaExistente = tablaVentas.querySelector(`tr[data-id="${producto.id}"]`);
         if (filaExistente) {
             const cantidadInput = filaExistente.querySelector('.cantidad-producto');
-            cantidadInput.value = parseInt(cantidadInput.value, 10) + 1;
+            const precioInput = filaExistente.querySelector('.precio-producto');
+            const cantidadActual = parseInt(cantidadInput.value, 10) || 0;
+            cantidadInput.value = cantidadActual + cantidad;
+            if (precioInput) {
+                precioInput.value = parseFloat(producto.precio).toFixed(2);
+            }
             actualizarFilaSubtotal(filaExistente);
-        } else {
-            const fila = `
-                <tr data-id="${producto.id}">
-                    <td>${producto.nombre}</td>
-                    <td><input type="number" min="1" value="1" data-pristine="true" class="form-control cantidad-producto" inputmode="numeric"></td>
-                    <td>$${parseFloat(producto.precio).toFixed(2)}</td>
-                    <td class="subtotal-producto">$${parseFloat(producto.precio).toFixed(2)}</td>
-                    <td><button type="button" class="btn btn-danger btn-sm" onclick="eliminarFila(this)">X</button></td>
-                </tr>`;
-            tablaVentas.insertAdjacentHTML('beforeend', fila);
+            actualizarTotal();
+            mostrarMensaje(`Cantidad actualizada: ${producto.nombre}`, 'success');
+            return;
         }
+
+        const fila = `
+            <tr data-id="${producto.id}">
+                <td>${producto.nombre}</td>
+                <td><input type="number" min="1" value="${cantidad}" data-pristine="true" class="form-control cantidad-producto" inputmode="numeric"></td>
+                <td><input type="number" min="0" step="0.01" value="${parseFloat(producto.precio).toFixed(2)}" class="form-control precio-producto" inputmode="decimal"></td>
+                <td class="subtotal-producto">$${(parseFloat(producto.precio) * cantidad).toFixed(2)}</td>
+                <td><button type="button" class="btn btn-danger btn-sm" onclick="eliminarFila(this)">X</button></td>
+            </tr>`;
+        tablaVentas.insertAdjacentHTML('beforeend', fila);
+        mostrarMensaje(`Producto agregado: ${producto.nombre}`, 'success');
     }
 
     function actualizarFilaSubtotal(fila) {
         const cantidadInput = fila.querySelector('.cantidad-producto');
-        const precioTexto = fila.children[2].innerText;
-        const precio = parseFloat(precioTexto.replace(/[$,]/g, ''));
+        const precioInput = fila.querySelector('.precio-producto');
+        const precio = parseFloat(precioInput ? precioInput.value : 0);
         const cantidad = parseInt(cantidadInput.value, 10);
         fila.querySelector('.subtotal-producto').innerText = `$${(precio * cantidad).toFixed(2)}`;
     }
@@ -306,9 +486,9 @@
         let total = 0;
         tablaVentas.querySelectorAll('tr').forEach(fila => {
             const cantidadInput = fila.querySelector('.cantidad-producto');
+            const precioInput = fila.querySelector('.precio-producto');
             const cantidad = cantidadInput ? parseInt(cantidadInput.value, 10) : 1;
-            const precioTexto = fila.children[2].innerText;
-            const precio = parseFloat(precioTexto.replace(/[$,]/g, ''));
+            const precio = precioInput ? parseFloat(precioInput.value) : 0;
             total += cantidad * precio;
         });
         totalGeneral = total;
@@ -327,8 +507,8 @@
             const nombre = fila.children[0].innerText.trim();
             const cantidadInput = fila.querySelector('.cantidad-producto');
             const cantidad = cantidadInput ? parseInt(cantidadInput.value, 10) : 1;
-            const precioTexto = fila.children[2].innerText;
-            const precio = parseFloat(precioTexto.replace(/[$,]/g, ''));
+            const precioInput = fila.querySelector('.precio-producto');
+            const precio = precioInput ? parseFloat(precioInput.value) : 0;
 
             if (id && nombre !== "" && cantidad > 0) {
                 productos.push({
@@ -342,12 +522,255 @@
         return productos;
     }
 
+    function formatearFechaTicket(fecha) {
+        const dia = fecha.getDate().toString().padStart(2, '0');
+        const mes = (fecha.getMonth() + 1).toString().padStart(2, '0');
+        const año = fecha.getFullYear();
+        const hora = fecha.getHours().toString().padStart(2, '0');
+        const min = fecha.getMinutes().toString().padStart(2, '0');
+        return `${dia}/${mes}/${año} ${hora}:${min}`;
+    }
+
+    function prepararTicket(datosVenta, respuestaServidor) {
+    respuestaServidor = respuestaServidor || {};
+    const contenedor = document.getElementById('ticket-detalle');
+    const ticketResumen = document.getElementById('ticket-resumen');
+
+    if (!contenedor) {
+        console.error("No se encontró el contenedor 'ticket-detalle'");
+        return;
+    }
+
+    let html = `<p><strong>Folio:</strong> ${respuestaServidor.id_venta || 'N/A'}</p>`;
+    html += `<p><strong>Fecha:</strong> ${new Date().toLocaleString()}</p>`;
+    html += `<hr><table style="width:100%; text-align:left;">`;
+    html += `<tr><th>Cant.</th><th>Producto</th><th>Total</th></tr>`;
+
+    datosVenta.productos.forEach(prod => {
+        html += `<tr>
+            <td>${prod.cantidad}</td>
+            <td>${prod.nombre || prod.titulo}</td>
+            <td>$${(prod.precio * prod.cantidad).toFixed(2)}</td>
+        </tr>`;
+    });
+
+    html += `</table><hr>`;
+    html += `<p style="text-align:right;"><strong>Total Pagado: $${datosVenta.total_general}</strong></p>`;
+
+    contenedor.innerHTML = html;
+
+
+        ticketResumen.innerHTML = `
+            <div class="ticket-line ticket-total">
+                <strong>TOTAL</strong>
+                <strong>$${totalGeneral.toFixed(2)}</strong>
+            </div>`;
+    }
+
+    // Oculta toda la interfaz y deja visible sólo el ticket antes de imprimir
+    function mostrarSoloTicket() {
+        try {
+            document.querySelectorAll('body > *').forEach(el => {
+                if (el.id !== 'ticket-impresion') {
+                    el.dataset._oldDisplay = el.style.display || '';
+                    el.style.display = 'none';
+                }
+            });
+            const ticket = document.getElementById('ticket-impresion');
+            if (ticket) {
+                ticket.style.display = 'block';
+                ticket.style.visibility = 'visible';
+                ticket.style.position = 'relative';
+            }
+        } catch (err) {
+            console.error('Error al preparar vista de impresión:', err);
+        }
+    }
+
+    // Abre una ventana nueva con sólo el ticket y llama a print allí
+    function imprimirEnVentana(datosVenta, respuestaServidor) {
+    try {
+        respuestaServidor = respuestaServidor || {};
+        const fecha = new Date();
+        const numeroFactura = respuestaServidor.id_venta 
+            ? `Factura #${respuestaServidor.id_venta}` 
+            : `Factura #${fecha.getFullYear()}${(fecha.getMonth()+1).toString().padStart(2,'0')}${fecha.getDate().toString().padStart(2,'0')}-${fecha.getHours().toString().padStart(2,'0')}${fecha.getMinutes().toString().padStart(2,'0')}${fecha.getSeconds().toString().padStart(2,'0')}`;
+
+        let detalleHtml = '';
+        datosVenta.productos.forEach(item => {
+            detalleHtml += `<div style="display:flex;justify-content:space-between;margin:4px 0;font-size:12px;"><span>${item.cantidad} x ${item.nombre}</span><span>$${(item.precio * item.cantidad).toFixed(2)}</span></div>`;
+        });
+
+        const totalHtml = `<div style="border-top:1px dashed #000;padding-top:6px;margin-top:6px;display:flex;justify-content:space-between;font-weight:bold;"><span>TOTAL</span><span>$${totalGeneral.toFixed(2)}</span></div>`;
+        const cabeceraHTML = obtenerCabeceraTiendaHTML();
+
+        const win = window.open('', '_blank', 'toolbar=0,location=0,menubar=0');
+        if (!win) {
+            alert('No se pudo abrir la ventana de impresión. Revisa el bloqueador de pop-ups.');
+            return;
+        }
+
+        const content = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="utf-8">
+                <title>${numeroFactura}</title>
+                <style>
+                    @page { 
+                        size: auto; 
+                        margin: 0; 
+                    }
+                    html, body {
+                        width: 100%;
+                        margin: 0;
+                        padding: 0;
+                        display: flex;
+                        justify-content: center;
+                        align-items: flex-start;
+                        background-color: #fff;
+                    }
+                    .ticket-container {
+                        font-family: 'Courier New', Courier, monospace;
+                        width: 80mm;
+                        margin: 10mm auto 0 auto;
+                        padding: 0;
+                        color: #000;
+                        box-sizing: border-box;
+                    }
+                    .ticket-line { display: flex; justify-content: space-between; margin: 4px 0; font-size: 12px; }
+                    .ticket-total { border-top: 1px dashed #000; padding-top: 6px; margin-top: 6px; font-weight: 700; }
+                </style>
+            </head>
+            <body>
+                <div class="ticket-container">
+                    <div style="text-align:center">
+                        ${cabeceraHTML}
+                        <div style="margin-top: 4px; font-weight: bold;">${numeroFactura}</div>
+                        <div>${formatearFechaTicket(fecha)}</div>
+                    </div>
+                    <hr style="border: 0; border-top: 1px dashed #000;">
+                    <div id="detalle">${detalleHtml}</div>
+                    <hr style="border: 0; border-top: 1px dashed #000;">
+                    <div class="ticket-total">${totalHtml}</div>
+                    <p style="text-align:center; margin-top:12px; font-size:11px;">${datosTienda.mensaje}</p>
+                </div>
+            </body>
+            </html>`;
+
+        win.document.open();
+        win.document.write(content);
+        win.document.close();
+
+        setTimeout(() => {
+            win.focus();
+            win.print();
+            win.close();
+        }, 500);
+    } catch (err) {
+        console.error('Error imprimiendo en ventana:', err);
+    }
+}
+
+function imprimirEnIframe(datosVenta, respuestaServidor) {
+    try {
+        respuestaServidor = respuestaServidor || {};
+        const fecha = new Date();
+        const numeroFactura = respuestaServidor.id_venta 
+            ? `Factura #${respuestaServidor.id_venta}` 
+            : `Factura #${fecha.getFullYear()}${(fecha.getMonth()+1).toString().padStart(2,'0')}${fecha.getDate().toString().padStart(2,'0')}-${fecha.getHours().toString().padStart(2,'0')}${fecha.getMinutes().toString().padStart(2,'0')}${fecha.getSeconds().toString().padStart(2,'0')}`;
+
+        let detalleHtml = '';
+        datosVenta.productos.forEach(item => {
+            detalleHtml += `<div style="display:flex;justify-content:space-between;margin:4px 0;font-size:12px;"><span>${item.cantidad} x ${item.nombre}</span><span>$${(item.precio * item.cantidad).toFixed(2)}</span></div>`;
+        });
+
+        const totalHtml = `<div style="border-top:1px dashed #000;padding-top:6px;margin-top:6px;display:flex;justify-content:space-between;font-weight:bold;"><span>TOTAL</span><span>$${totalGeneral.toFixed(2)}</span></div>`;
+        const cabeceraHTML = obtenerCabeceraTiendaHTML();
+
+        const content = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="utf-8">
+                <title>${numeroFactura}</title>
+                <style>
+                    @page { 
+                        size: auto; 
+                        margin: 0; 
+                    }
+                    html, body {
+                        width: 100%;
+                        margin: 0;
+                        padding: 0;
+                        display: flex;
+                        justify-content: center;
+                        align-items: flex-start;
+                        background-color: #fff;
+                    }
+                    .ticket-container {
+                        font-family: 'Courier New', Courier, monospace;
+                        width: 80mm;
+                        margin: 10mm auto 0 auto;
+                        padding: 0;
+                        color: #000;
+                        box-sizing: border-box;
+                    }
+                    .ticket-line { display: flex; justify-content: space-between; margin: 4px 0; font-size: 12px; }
+                    .ticket-total { border-top: 1px dashed #000; padding-top: 6px; margin-top: 6px; font-weight: 700; }
+                </style>
+            </head>
+            <body>
+                <div class="ticket-container">
+                    <div style="text-align:center">
+                        ${cabeceraHTML}
+                        <div style="margin-top: 4px; font-weight: bold;">${numeroFactura}</div>
+                        <div>${formatearFechaTicket(fecha)}</div>
+                    </div>
+                    <hr style="border: 0; border-top: 1px dashed #000;">
+                    <div id="detalle">${detalleHtml}</div>
+                    <hr style="border: 0; border-top: 1px dashed #000;">
+                    <div class="ticket-total">${totalHtml}</div>
+                    <p style="text-align:center; margin-top:12px; font-size:11px;">${datosTienda.mensaje}</p>
+                </div>
+            </body>
+            </html>`;
+
+        const iframe = document.createElement('iframe');
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        document.body.appendChild(iframe);
+
+        const doc = iframe.contentWindow.document;
+        doc.open();
+        doc.write(content);
+        doc.close();
+
+        iframe.contentWindow.focus();
+        setTimeout(() => {
+            try {
+                iframe.contentWindow.print();
+            } catch (err) {
+                console.error('Print error iframe:', err);
+                imprimirEnVentana(datosVenta, respuestaServidor);
+            }
+            setTimeout(() => iframe.remove(), 500);
+        }, 500);
+    } catch (err) {
+        console.error('Error imprimiendo en iframe:', err);
+    }
+}
+
     function registrarVenta() {
         const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || getCookie('csrftoken');
         const productosEnVenta = obtenerProductosDelCarrito();
 
         if (productosEnVenta.length === 0) {
-            alert("No hay productos en la venta.");
+            mostrarMensaje('No hay productos en la venta.', 'warning');
             return;
         }
 
@@ -374,16 +797,20 @@
         }))
         .then(data => {
             if (data.success) {
-                alert("Venta procesada con éxito.");
-                window.print();
-                location.reload();
+                mostrarMensaje('Venta procesada con éxito.', 'success');
+                // preparar ticket con datos del servidor y del cliente
+                prepararTicket(datosVenta, data);
+                // imprimir usando iframe oculto (sin abrir ventana nueva)
+                imprimirEnIframe(datosVenta, data);
+                // recargar para restaurar la interfaz después de un tiempo
+                setTimeout(() => location.reload(), 1000);
             } else {
-                alert("Error de venta: " + (data.message || 'No se pudo procesar la venta.'));
+                mostrarMensaje('No se pudo procesar la venta: ' + (data.message || 'Error desconocido'), 'danger');
             }
         })
         .catch(error => {
             console.error('Error:', error);
-            alert('Ocurrió un error al procesar la venta.');
+            mostrarMensaje('Ocurrió un error al procesar la venta.', 'danger');
         });
     }
 
@@ -398,32 +825,82 @@
         return cookieValue;
     }
 
-    function formatearHora(fecha) {
-        const dia = fecha.getDate().toString().padStart(2, '0');
-        const mes = (fecha.getMonth() + 1).toString().padStart(2, '0');
-        const año = fecha.getFullYear();
-        const hora = fecha.getHours().toString().padStart(2, '0');
-        const min = fecha.getMinutes().toString().padStart(2, '0');
-        const seg = fecha.getSeconds().toString().padStart(2, '0');
-        return `${dia}/${mes}/${año} ${hora}:${min}:${seg}`;
+function formatearHora(fecha) {
+    const dia = fecha.getDate().toString().padStart(2, '0');
+    const mes = (fecha.getMonth() + 1).toString().padStart(2, '0');
+    const año = fecha.getFullYear();
+    const hora = fecha.getHours().toString().padStart(2, '0');
+    const min = fecha.getMinutes().toString().padStart(2, '0');
+    const seg = fecha.getSeconds().toString().padStart(2, '0');
+    return `${dia}/${mes}/${año} ${hora}:${min}:${seg}`;
+}
+
+function iniciarRelojServidor() {
+    const reloj = document.getElementById('reloj');
+    if (!reloj) {
+        console.warn("Elemento #reloj no encontrado en el DOM.");
+        return;
     }
 
-    function iniciarRelojServidor() {
-        let tiempoServidor = new Date('{{ hora_servidor }}');
-        const reloj = document.getElementById('reloj');
-        if (!reloj) return;
-
-        function actualizarReloj() {
-            reloj.innerText = formatearHora(tiempoServidor);
-            tiempoServidor = new Date(tiempoServidor.getTime() + 1000);
-        }
-
-        actualizarReloj();
-        setInterval(actualizarReloj, 1000);
+    // 1. Obtener el timestamp enviado por Django
+    const servidorTimestamp = parseInt('{{ hora_servidor_ts }}', 10);
+    if (isNaN(servidorTimestamp)) {
+        console.error("Variable hora_servidor_ts no válida o ausente.");
+        return;
     }
 
+    // 2. Calcular la diferencia exacta en ms entre el servidor y la PC local
+    const desfaseServidor = servidorTimestamp - Date.now();
+
+    function actualizarReloj() {
+        // 3. Obtener la hora actual del servidor aplicando la diferencia
+        const ahoraServidor = new Date(Date.now() + desfaseServidor);
+        reloj.innerText = formatearHora(ahoraServidor);
+    }
+
+    actualizarReloj();
+    setInterval(actualizarReloj, 1000);
+}
+
+// Se ejecuta una vez que la página HTML ha cargado completamente
+document.addEventListener('DOMContentLoaded', () => {
     iniciarRelojServidor();
-
     console.log("SGIV: Sistema de escaneo listo y conectado.");
+});
+
+const datosTienda = {
+        nombre: "{{ tienda.nombre|default:'SGIV'|escapejs }}",
+        tipo: "{{ tienda.es_tipo|default:''|escapejs }}",
+        direccion: "{{ tienda.direccion|default:''|escapejs }}",
+        telefono: "{{ tienda.telefono|default:''|escapejs }}",
+        mensaje: "{{ tienda.mensaje_cabecera|default:'¡Gracias por su compra!'|escapejs }}"
+    };
+
+    function obtenerCabeceraTiendaHTML() {
+        let html = `<h2 style="margin:0; font-size:16px;">${datosTienda.nombre}</h2>`;
+        if (datosTienda.tipo) {
+            html += `<div style="font-size:11px;">${datosTienda.tipo}</div>`;
+        }
+        if (datosTienda.direccion) {
+            html += `<div style="font-size:11px;">Dir: ${datosTienda.direccion}</div>`;
+        }
+        if (datosTienda.telefono) {
+            html += `<div style="font-size:11px;">Tel: ${datosTienda.telefono}</div>`;
+        }
+        return html;
+    }
+    function obtenerCabeceraTiendaHTML() {
+    let html = `<h2 style="margin:0; font-size:16px;">${datosTienda.nombre}</h2>`;
+    if (datosTienda.tipo) {
+        html += `<div style="font-size:11px;">${datosTienda.tipo}</div>`;
+    }
+    if (datosTienda.direccion) {
+        html += `<div style="font-size:11px;">Dir: ${datosTienda.direccion}</div>`;
+    }
+    if (datosTienda.telefono) {
+        html += `<div style="font-size:11px;">Tel: ${datosTienda.telefono}</div>`;
+    }
+    return html;
+}
 </script>
 {% endblock %}

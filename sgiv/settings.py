@@ -26,7 +26,7 @@ SECRET_KEY = 'django-insecure-@i9#==oao-!o4jc)@7ho#5vos9&uqczyak0zif0kt1xn7khjzx
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'testserver']
 
 
 # Application definition
@@ -65,6 +65,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'django.template.context_processors.csrf',
+                'inventario.context_processors.tienda_actual',
             ],
         },
     },
@@ -135,3 +136,5 @@ STATIC_URL = 'static/'
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'static'),
 ]
+LOGIN_URL = 'iniciar_sesion'
+LOGIN_REDIRECT_URL = 'inicio'

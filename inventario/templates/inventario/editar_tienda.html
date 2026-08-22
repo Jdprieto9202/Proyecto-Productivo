@@ -1,0 +1,61 @@
+{% extends 'inventario/base.html' %}
+
+{% block title %}- Editar Tienda{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-header bg-dark text-white d-flex align-items-center">
+                <h4 class="mb-0">🏢 Datos de la Tienda (Encabezado de Factura)</h4>
+            </div>
+            <div class="card-body p-4">
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="form-group mb-3">
+                        <label for="nombre" class="font-weight-bold">Nombre de la Tienda / Negocio *</label>
+                        <input type="text" class="form-control" id="nombre" name="nombre" value="{{ tienda.nombre|default:'' }}" placeholder="Ej: Panadería La Esperanza" required>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="es_tipo" class="font-weight-bold">Tipo de Establecimiento</label>
+                        <input type="text" class="form-control" id="es_tipo" name="es_tipo" value="{{ tienda.es_tipo|default:'' }}" placeholder="Ej: Panadería / Minimarket">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-3">
+                            <label for="direccion" class="font-weight-bold">Dirección</label>
+                            <input type="text" class="form-control" id="direccion" name="direccion" value="{{ tienda.direccion|default:'' }}" placeholder="Ej: Calle 10 # 5-20">
+                        </div>
+                        <div class="col-md-6 form-group mb-3">
+                            <label for="telefono" class="font-weight-bold">Teléfono / Celular</label>
+                            <input type="text" class="form-control" id="telefono" name="telefono" value="{{ tienda.telefono|default:'' }}" placeholder="Ej: 300 123 4567">
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-4">
+                        <label for="mensaje_cabecera" class="font-weight-bold">Mensaje / Nota en Ticket</label>
+                        <input type="text" class="form-control" id="mensaje_cabecera" name="mensaje_cabecera" value="{{ tienda.mensaje_cabecera|default:'' }}" placeholder="Ej: ¡Gracias por su compra! / Régimen Simplificado">
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'lista_productos' %}" class="btn btn-secondary mr-2">Cancelar</a>
+                        <button type="submit" class="btn btn-success fw-bold">Guardar Cambios</button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

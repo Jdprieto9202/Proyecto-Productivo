@@ -1,119 +1,117 @@
 {% extends 'inventario/base.html' %}
 
 {% block content %}
-<div class="container mt-4 report-page {% if selected_width == '58' %}report-58{% endif %}">
-    <div class="d-flex justify-content-between align-items-center no-print">
-        <h1>Reporte de Ventas - {{ periodo }}</h1>
+<div class="container mt-4 report-page">
+    <div class="d-flex justify-content-between align-items-center no-print mb-3">
+        <h1>Reporte de Ventas</h1>
         <button type="button" onclick="printReport()" class="btn btn-success">
             🖨️ Imprimir Reporte
         </button>
     </div>
 
-    <form method="get" class="row g-3 align-items-end no-print mb-3">
-        <div class="col-auto">
-            <label class="form-label">Día</label>
-            <input type="date" name="fecha" value="{{ selected_fecha }}" class="form-control">
-        </div>
-        <div class="col-auto">
-            <label class="form-label">Mes</label>
-            <input type="month" name="mes" value="{{ selected_mes }}" class="form-control">
-        </div>
-        <div class="col-auto">
-            <label class="form-label">Ancho de impresión</label>
-            <select id="widthSelect" name="width" class="form-select">
-                <option value="80" {% if selected_width == '80' %}selected{% endif %}>80 mm</option>
-                <option value="58" {% if selected_width == '58' %}selected{% endif %}>57-58 mm</option>
-            </select>
-        </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-primary">Filtrar</button>
-            <a href="{% url 'reporte_diario' %}" class="btn btn-secondary">Restablecer</a>
-        </div>
-    </form>
+   <form method="GET" class="row align-items-end g-3 mb-4">
+    <div class="col-auto">
+    <label for="fecha" class="form-label">Día</label>
+    <input type="date" name="fecha" id="inputFecha" class="form-control custom-input" value="{{ selected_fecha }}" onchange="document.getElementById('inputMes').value=''">
+</div>
+<div class="col-auto">
+    <label for="mes" class="form-label">Mes</label>
+    <input type="month" name="mes" id="inputMes" class="form-control custom-input" value="{{ selected_mes }}" onchange="document.getElementById('inputFecha').value=''">
+</div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <a href="{% url 'reporte_diario' %}" class="btn btn-secondary">Restablecer</a>
+    </div>
+</form>
 
-    <hr>
+    {% if ventas.exists %}
+    <div class="ticket-card mb-3">
+        <div class="ticket-header text-center mb-3">
+            <div class="ticket-store">SGIV</div>
+            <div class="ticket-title">Reporte de Ventas</div>
+            <div class="ticket-period">{{ periodo }}</div>
+        </div>
 
-    {% if detalles %}
-        {% regroup detalles by venta.id as detalles_por_venta %}
-        
-        {% for grupo in detalles_por_venta %}
-            <div class="card mb-3 border-info">
-                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
-                    <div>
-                        <strong>Factura #{{ grupo.grouper }}</strong>
-                        <div class="small">{{ grupo.list.0.venta.fecha|date:"d/m/Y H:i:s" }}</div>
+        {% for vg in ventas_grouped %}
+        {% with venta=vg.venta detalles_v=vg.detalles cantidad_items=vg.cantidad_items subtotal_v=vg.subtotal %}
+        <div class="venta-block mb-2">
+            <div class="d-flex justify-content-between venta-header mb-1">
+                <div>
+                    <small>Venta #{{ venta.id }}</small>
+                    <small class="text-muted">· {{ venta.fecha|date:"d/m/Y H:i" }}</small>
+                </div>
+                <div class="text-right">
+                    <div><strong>${{ subtotal_v }}</strong></div>
+                    <div class="small text-muted">Items: {{ cantidad_items }}</div>
+                </div>
+            </div>
+
+            {% if venta.producto_nombre %}
+            <div class="small text-muted mb-1">Producto (venta rápida): {{ venta.producto_nombre }}</div>
+            {% endif %}
+
+            <div class="ticket-lines">
+                {% for detalle in detalles_v %}
+                    <div class="ticket-line">
+                        <span class="ticket-product">{% if detalle.producto %}{{ detalle.producto.nombre }}{% else %}{{ detalle.venta.producto_nombre|default:'Producto manual' }}{% endif %} x{{ detalle.cantidad }}</span>
+                        <span class="ticket-price">${{ detalle.precio_unitario }}</span>
+                        <span class="ticket-amount">${{ detalle.subtotal }}</span>
                     </div>
-                    <form method="post" onsubmit="return confirm('¿Eliminar esta factura?')">
-                        {% csrf_token %}
-                        <input type="hidden" name="action" value="eliminar_venta">
-                        <input type="hidden" name="venta_id" value="{{ grupo.list.0.venta.id }}">
-                        <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
-                    </form>
-                </div>
-                <table class="table table-sm table-hover mb-0">
-                    <thead>
-                        <tr>
-                            <th>Producto</th>
-                            <th width="80" class="text-center">Cantidad</th>
-                            <th width="100" class="text-end">Precio Unit.</th>
-                            <th width="100" class="text-end">Subtotal</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for detalle in grupo.list %}
-                        <tr>
-                            <td>{{ detalle.producto.nombre }}</td>
-                            <td class="text-center">{{ detalle.cantidad }}</td>
-                            <td class="text-end">${{ detalle.precio_unitario }}</td>
-                            <td class="text-end"><strong>${{ detalle.subtotal }}</strong></td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                <div class="card-footer text-end">
-                    <strong>Total Factura: </strong>
-                    <span class="badge bg-success p-2" style="font-size: 1.1rem;">
-                        ${{ grupo.list.0.venta.valor_total }}
-                    </span>
-                </div>
+                {% empty %}
+                    <div class="ticket-line small text-muted">(sin detalles)</div>
+                {% endfor %}
             </div>
-        {% endfor %}
-    {% else %}
-        <div class="alert alert-info text-center">
-            <strong>No hay ventas registradas para este período.</strong>
+
+            <div class="d-flex justify-content-end no-print mt-1">
+    <form method="post" action="?{{ request.GET.urlencode }}" class="mb-0 form-eliminar-venta" data-mensaje="¿Estás seguro de que deseas eliminar la venta #{{ venta.id }}? Esta acción reajustará el inventario.">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="eliminar_venta">
+        <input type="hidden" name="venta_id" value="{{ venta.id }}">
+
+        {% if selected_fecha %}<input type="hidden" name="fecha" value="{{ selected_fecha }}">{% endif %}
+        {% if selected_mes %}<input type="hidden" name="mes" value="{{ selected_mes }}">{% endif %}
+
+        <button type="submit" class="btn btn-sm btn-outline-danger">
+            <i class="fas fa-trash-alt mr-1"></i>Eliminar venta
+        </button>
+    </form>
+</div>
+            <div class="ticket-divider"></div>
         </div>
-    {% endif %}
+        {% endwith %}
+        {% endfor %}
 
-    <hr class="my-4">
-
-    <div class="row mt-4">
-        <div class="col-md-6"></div>
-        <div class="col-md-6">
-            <div class="card border-success">
-                <div class="card-body text-end">
-                    <h4>TOTAL DEL PERÍODO</h4>
-                    <h2 class="text-success"><strong>${{ total_dia }}</strong></h2>
-                </div>
-            </div>
+        <div class="ticket-total-block">
+            <span>TOTAL</span>
+            <strong>${{ total_dia }}</strong>
         </div>
     </div>
+    {% else %}
+    <div class="alert alert-info text-center no-print">
+        <strong>No hay ventas registradas para este período.</strong>
+    </div>
+    {% endif %}
 </div>
+
 
 <style>
     @media print {
         .no-print, nav, footer, .btn {
             display: none !important;
         }
-        body, .report-page {
+        /* Ensure html/body behave normally when printing */
+        html, body {
             width: 100% !important;
+            height: auto !important;
             margin: 0 !important;
             padding: 0 !important;
+            display: block !important;
         }
         .report-page {
             max-width: 80mm !important;
-        }
-        .report-page.report-58 {
-            max-width: 57mm !important;
+            margin: 0 !important;
+            padding: 0 4px !important;
+            box-sizing: border-box !important;
         }
         .report-page .card,
         .report-page .table {
@@ -121,8 +119,63 @@
             max-width: 100% !important;
             page-break-inside: avoid !important;
         }
-        .report-page .card {
-            margin-bottom: 0.5rem !important;
+        .print-report {
+            display: block !important;
+        }
+        .screen-report {
+            display: none !important;
+        }
+        .ticket-header {
+            padding-bottom: 6px;
+            border-bottom: 1px dashed #000;
+            margin-bottom: 8px;
+        }
+        .ticket-store {
+            font-size: 1.1rem !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.05em !important;
+        }
+        .ticket-title,
+        .ticket-period,
+        .ticket-date {
+            font-size: 0.85rem !important;
+            margin-top: 3px !important;
+        }
+        .ticket-line {
+            display: flex !important;
+            justify-content: space-between !important;
+            margin: 4px 0 !important;
+            font-size: 0.88rem !important;
+            line-height: 1.2 !important;
+            word-break: break-word !important;
+        }
+        .ticket-product {
+            flex: 1 1 auto !important;
+            margin-right: 8px !important;
+        }
+        .ticket-amount {
+            flex: 0 0 auto !important;
+            white-space: nowrap !important;
+        }
+        .ticket-divider {
+            border-top: 1px dashed #000;
+            margin: 8px 0;
+        }
+        .ticket-total-block {
+            display: flex !important;
+            justify-content: space-between !important;
+            font-weight: 700 !important;
+            margin-top: 6px !important;
+            font-size: 0.95rem !important;
+        }
+        .ticket-footer {
+            font-size: 0.82rem !important;
+            margin-top: 8px !important;
+        }
+        .report-page .card-body,
+        .report-page .card-footer,
+        .report-page .card-header {
+            padding: 0.35rem !important;
         }
         .report-page .card-header,
         .report-page .card-footer,
@@ -153,31 +206,194 @@
             size: 80mm auto;
             margin: 3mm;
         }
+        /* Layout para empujar el footer siempre al final de la pantalla */
+html, body {
+    height: 100%;
+}
+
+body {
+    font-family: var(--fuente-principal);
+    background-color: #f8f9fa;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* El contenedor principal de la vista consume el espacio disponible */
+main, .container-main, div[role="main"] {
+    flex: 1 0 auto;
+}
+
+/* Ajuste del Footer */
+.site-footer {
+    background: #212529;
+    color: #f8f9fa;
+    font-size: 0.92rem;
+    line-height: 1.3;
+    padding: 14px 0;
+    margin-top: auto; /* Empuja el footer hacia abajo */
+    flex-shrink: 0;
+}
     }
+
 </style>
 
 <script>
-    function setDynamicPrintStyle(width) {
-        let printStyle = document.getElementById('dynamicPrintStyle');
-        if (!printStyle) {
-            printStyle = document.createElement('style');
-            printStyle.id = 'dynamicPrintStyle';
-            document.head.appendChild(printStyle);
-        }
-        const size = width === '58' ? '57mm auto' : '80mm auto';
-        const maxWidth = width === '58' ? '57mm' : '80mm';
-        printStyle.textContent = `
-            @page { size: ${size}; margin: 3mm; }
-            @media print {
-                body, .report-page { max-width: ${maxWidth} !important; }
-            }
-        `;
-    }
+    // Datos de la tienda
+    var datosTienda = {
+        nombre: "{{ tienda.nombre|default:'SGIV'|escapejs }}",
+        tipo: "{{ tienda.es_tipo|default:''|escapejs }}",
+        direccion: "{{ tienda.direccion|default:''|escapejs }}",
+        telefono: "{{ tienda.telefono|default:''|escapejs }}",
+        mensaje: "{{ tienda.mensaje_cabecera|default:'¡Gracias por su preferencia!'|escapejs }}"
+    };
 
-    function printReport() {
-        const width = document.getElementById('widthSelect')?.value || '80';
-        setDynamicPrintStyle(width);
-        window.print();
-    }
+    // Función de impresión del reporte
+    window.printReport = function() {
+        try {
+            const ticketCard = document.querySelector('.ticket-card');
+            
+            if (!ticketCard) {
+                alert('No hay reporte disponible para imprimir.');
+                return;
+            }
+
+            const ticketClon = ticketCard.cloneNode(true);
+            ticketClon.querySelectorAll('form, button, .no-print').forEach(el => el.remove());
+
+            const cabeceraHTML = `
+                <div class="ticket-header text-center">
+                    <div class="ticket-store">${datosTienda.nombre}</div>
+                    ${datosTienda.tipo ? `<div class="small">${datosTienda.tipo}</div>` : ''}
+                    ${datosTienda.direccion ? `<div class="small">Dir: ${datosTienda.direccion}</div>` : ''}
+                    ${datosTienda.telefono ? `<div class="small">Tel: ${datosTienda.telefono}</div>` : ''}
+                </div>
+            `;
+
+            const headerExistente = ticketClon.querySelector('.ticket-header');
+            if (headerExistente) {
+                headerExistente.outerHTML = cabeceraHTML;
+            } else {
+                ticketClon.insertAdjacentHTML('afterbegin', cabeceraHTML);
+            }
+
+            if (datosTienda.mensaje) {
+                ticketClon.insertAdjacentHTML('beforeend', `
+                    <div class="text-center small" style="margin-top: 10px; border-top: 1px dashed #000; padding-top: 4px;">
+                        ${datosTienda.mensaje}
+                    </div>
+                `);
+            }
+
+            const content = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="utf-8">
+                    <title>Reporte de Ventas</title>
+                    <style>
+                        @page { size: 80mm auto; margin: 0; }
+                        body {
+                            font-family: 'Courier New', Courier, monospace;
+                            width: 76mm;
+                            margin: 0 auto;
+                            padding: 4mm 2mm;
+                            color: #000;
+                            background: #fff;
+                            box-sizing: border-box;
+                        }
+                        form, button, input, .no-print { display: none !important; }
+                        .text-center { text-align: center; }
+                        .text-right { text-align: right; }
+                        .d-flex { display: flex !important; }
+                        .justify-content-between { justify-content: space-between !important; }
+                        .ticket-header { border-bottom: 1px dashed #000; padding-bottom: 6px; margin-bottom: 8px; }
+                        .ticket-store { font-size: 1.1rem; font-weight: bold; }
+                        .ticket-title, .ticket-period { font-size: 0.85rem; margin-top: 2px; }
+                        .venta-block { margin-bottom: 8px; }
+                        .venta-header { font-size: 0.85rem; }
+                        .ticket-line { display: flex; justify-content: space-between; font-size: 0.82rem; margin: 2px 0; }
+                        .ticket-product { flex: 1; margin-right: 4px; }
+                        .ticket-divider { border-top: 1px dashed #000; margin: 6px 0; }
+                        .ticket-total-block { display: flex; justify-content: space-between; font-weight: bold; font-size: 0.95rem; border-top: 1px dashed #000; padding-top: 4px; }
+                        .text-muted { color: #555; }
+                        .small, small { font-size: 0.78rem; }
+                    </style>
+                </head>
+                <body>
+                    <div class="ticket-card">
+                        ${ticketClon.innerHTML}
+                    </div>
+                </body>
+                </html>
+            `;
+
+            const iframe = document.createElement('iframe');
+            iframe.style.position = 'fixed';
+            iframe.style.right = '0';
+            iframe.style.bottom = '0';
+            iframe.style.width = '0';
+            iframe.style.height = '0';
+            iframe.style.border = '0';
+            document.body.appendChild(iframe);
+
+            const doc = iframe.contentWindow.document;
+            doc.open();
+            doc.write(content);
+            doc.close();
+
+            iframe.contentWindow.focus();
+
+            setTimeout(() => {
+                try {
+                    iframe.contentWindow.print();
+                } catch (err) {
+                    console.error('Error al imprimir iframe:', err);
+                }
+                setTimeout(() => iframe.remove(), 500);
+            }, 300);
+
+        } catch (err) {
+            console.error('Error en printReport:', err);
+        }
+    };
+
+    // Control del Modal de Confirmación para Eliminar Venta
+    document.addEventListener('DOMContentLoaded', function() {
+        let formularioAEliminar = null;
+
+        document.querySelectorAll('.form-eliminar-venta').forEach(function(form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                formularioAEliminar = this;
+
+                const mensaje = this.getAttribute('data-mensaje') || '¿Deseas eliminar este registro?';
+                
+                const titleEl = document.getElementById('appConfirmTitle');
+                const msgEl = document.getElementById('appConfirmMessage');
+                const btnOk = document.getElementById('appConfirmOk');
+
+                if (titleEl) titleEl.textContent = 'Confirmar eliminación';
+                if (msgEl) msgEl.textContent = mensaje;
+
+                if (btnOk) {
+                    btnOk.className = 'btn btn-danger btn-sm';
+                    btnOk.textContent = 'Sí, eliminar';
+                }
+
+                $('#appConfirmModal').modal('show');
+            });
+        });
+
+        const btnOk = document.getElementById('appConfirmOk');
+        if (btnOk) {
+            btnOk.addEventListener('click', function() {
+                if (formularioAEliminar) {
+                    formularioAEliminar.submit();
+                }
+            });
+        }
+    });
+
 </script>
 {% endblock %}

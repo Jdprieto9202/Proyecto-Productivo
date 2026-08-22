@@ -3,33 +3,164 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SGIV {% block title %}{% endblock %}</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+    
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
 
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-      <div class="container">
-        <a class="navbar-brand" href="{% url 'lista_productos' %}">SGIV</a>
-        <div class="navbar-nav">
-          <a class="nav-link text-light" href="{% url 'lista_productos' %}">📦 Productos</a>
-          <a class="nav-link text-light" href="{% url 'pedidos_proveedores' %}">🛒 Pedidos</a>
-          <a class="nav-link text-light" href="{% url 'registrar_venta' %}">💰 Vender</a> 
-          <a class="nav-link text-light" href="{% url 'reporte_diario' %}">
-          <i class="bi bi-file-earmark-bar-graph"></i>📊 Reporte Diario</a>
-        </div>
-      </div>
-    </nav>
+    {% if user.is_authenticated %}
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm custom-navbar">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center" href="{% url 'inicio' %}">
+        <span class="logo-badge">SGIV</span>
+    </a>
+    <button class="navbar-toggler border-0" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    
+    <div class="collapse navbar-collapse mt-2 mt-lg-0" id="navbarNav">
+        <ul class="navbar-nav ml-auto custom-nav-list">
+            <li class="nav-item">
+                <a href="/admin/" class="nav-link"><i class="fas fa-user-shield mr-2"></i>Panel Admin</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'editar_tienda' %}"><i class="fas fa-store mr-2"></i>Mi Tienda</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'lista_productos' %}"><i class="fas fa-boxes mr-2"></i>Productos</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'pedidos_proveedores' %}"><i class="fas fa-shopping-cart mr-2"></i>Pedidos</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'registrar_venta' %}"><i class="fas fa-cash-register mr-2"></i>Vender</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'reporte_diario' %}"><i class="fas fa-chart-bar mr-2"></i>Reporte Diario</a>
+            </li>
+            <li class="nav-item border-top-mobile mt-2 pt-2 mt-lg-0 pt-lg-0">
+                <a class="nav-link text-danger font-weight-bold" href="{% url 'cerrar_sesion' %}">
+                    <i class="fas fa-sign-out-alt mr-2"></i>Cerrar sesión
+                </a>
+            </li>
+        </ul>
+    </div>
+  </div>
+</nav>
+    {% endif %}
 
-    <div class="container mt-4">
+    <div class="container mt-4 login-content-container">
         {% block content %}
         {% endblock %}
     </div>
 
-    <footer class="text-center mt-5 p-3 bg-light">
-        <p>&copy; 2026 SGIV</p>
+    <!-- FOOTER LIMPIO -->
+    {% if not user.is_authenticated %}
+    <footer class="site-footer login-footer mt-2 py-1 text-center">
+        <div class="container footer-container">
+            <p class="mb-0 small"><strong>SGIV</strong> · Gestión de inventario y ventas</p>
+        </div>
     </footer>
-    
+    {% else %}
+    <footer class="site-footer mt-4 py-2 text-center">
+        <div class="container">
+            <p class="mb-1"><strong>SGIV</strong> - Gestión de inventario y ventas</p>
+            {% if tienda %}
+                <p class="mb-0 small">Tienda: {{ tienda.nombre }} · Teléfono: {{ tienda.telefono }} · Dirección: {{ tienda.direccion }}</p>
+            {% endif %}
+        </div>
+    </footer>
+    {% endif %}
+
+    <!-- Confirm modal (Bootstrap Native Responsive) -->
+    <div id="appConfirmModal" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content shadow-sm">
+                <div class="modal-body p-3">
+                    <h5 id="appConfirmTitle" class="mb-2">Confirmación</h5>
+                    <p id="appConfirmMessage" class="mb-3">¿Estás seguro?</p>
+                    <div class="text-right">
+                        <button id="appConfirmCancel" class="btn btn-outline-secondary btn-sm mr-2" data-dismiss="modal">Cancelar</button>
+                        <button id="appConfirmOk" class="btn btn-primary btn-sm">Aceptar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts de Bootstrap requeridos para el colapso del menú -->
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+</body>
+</html>
+<style>
+    .app-confirm-modal { display: none; position: fixed; inset: 0; z-index: 2000; }
+    .app-confirm-modal.show { display: block; }
+    .app-confirm-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.45); }
+    .app-confirm-dialog { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #fff; border-radius: 6px; width: 380px; }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('appConfirmModal');
+    const msgEl = document.getElementById('appConfirmMessage');
+    const titleEl = document.getElementById('appConfirmTitle');
+    const btnOk = document.getElementById('appConfirmOk');
+    const btnCancel = document.getElementById('appConfirmCancel');
+
+    function showConfirm(message, title) {
+        return new Promise(resolve => {
+            titleEl.textContent = title || 'Confirmación';
+            msgEl.textContent = message || '¿Estás seguro?';
+            modal.classList.add('show');
+
+            function cleanup(result) {
+                modal.classList.remove('show');
+                btnOk.removeEventListener('click', onOk);
+                btnCancel.removeEventListener('click', onCancel);
+                resolve(result);
+            }
+
+            function onOk(e) { cleanup(true); }
+            function onCancel(e) { cleanup(false); }
+
+            btnOk.addEventListener('click', onOk);
+            btnCancel.addEventListener('click', onCancel);
+        });
+    }
+
+    // Intercept forms/buttons with data-confirm-message
+    document.querySelectorAll('form[data-confirm-message]').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            const message = form.getAttribute('data-confirm-message') || '¿Estás seguro?';
+            e.preventDefault();
+            showConfirm(message).then(ok => { if (ok) form.submit(); });
+        });
+    });
+
+    document.querySelectorAll('[data-confirm-message][data-confirm-trigger="button"]').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const message = btn.getAttribute('data-confirm-message') || '¿Estás seguro?';
+            const targetFormSelector = btn.getAttribute('data-target-form');
+            showConfirm(message).then(ok => {
+                if (!ok) return;
+                if (targetFormSelector) {
+                    const f = document.querySelector(targetFormSelector);
+                    if (f) f.submit();
+                } else if (btn.closest('form')) {
+                    btn.closest('form').submit();
+                }
+            });
+        });
+    });
+
+});
+</script>
+
 </body>
 </html>

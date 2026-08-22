@@ -1,0 +1,85 @@
+{% extends 'inventario/base.html' %}
+
+{% block title %}- Iniciar sesión{% endblock %}
+
+{% block body_class %}login-page{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    {% if not user.is_authenticated %}
+        <!-- PANTALLA DE INICIO / LOGIN UNIFICADA -->
+        <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+            <div class="card-body p-4 p-md-5">
+                <div class="row align-items-center g-4">
+                    
+                    <!-- IZQUIERDA: Descripción del aplicativo -->
+                    <div class="col-lg-7 pe-lg-5 border-end-lg">
+                        <div class="hero-section p-0 bg-transparent border-0 shadow-none mb-4 mb-lg-0">
+                            <h1 class="fw-bold mb-3">Vende y administra tus productos con control total</h1>
+                            <p class="lead text-muted mb-4">
+                                SGIV te ayuda a organizar tu inventario, registrar ventas, revisar stock y mantener tu negocio en orden desde un solo lugar.
+                            </p>
+
+                            <div class="card feature-card shadow-sm">
+                                <div class="card-body p-4">
+                                    <h3 class="card-title mb-3 fw-bold text-success">¿Qué puedes hacer aquí?</h3>
+                                    <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+                                        <li>✓ Controlar productos y stock disponible</li>
+                                        <li>✓ Registrar ventas de forma rápida</li>
+                                        <li>✓ Generar reportes diarios del negocio</li>
+                                        <li>✓ Organizar pedidos a proveedores</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DERECHA: Formulario de Login -->
+                    <div class="col-lg-5 ps-lg-4">
+                        <div class="login-wrapper p-0 my-0">
+                            <div class="login-card w-100 shadow-none border-0 p-0">
+                                
+                                <div class="login-brand text-center mb-4">
+                                    <a href="{% url 'inicio' %}" class="text-decoration-none text-dark">
+                                        <span class="logo-badge">{{ tienda.nombre|default:'SGIV' }}</span>
+                                    </a>
+                                    <h2 class="mt-2">Bienvenido{% if tienda and tienda.es_tipo %} a {{ tienda.es_tipo }}{% endif %}</h2>
+                                    {% if tienda %}
+                                        <p class="small mb-1">{{ tienda.mensaje_cabecera|default:'Accede al sistema para gestionar inventario y ventas' }}</p>
+                                        <p class="small text-muted mb-0">{{ tienda.direccion }} {% if tienda.telefono %}· Tel: {{ tienda.telefono }}{% endif %}</p>
+                                    {% else %}
+                                        <p class="text-muted small mb-0">Accede al sistema para gestionar inventario y ventas</p>
+                                    {% endif %}
+                                </div>
+
+                                {% if error %}
+                                    <div class="alert alert-danger py-2 small text-center">{{ error }}</div>
+                                {% endif %}
+
+                                <form method="post" class="login-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ next_url }}">
+                                    
+                                    <div class="form-group mb-3">
+                                        <label for="username" class="form-label font-weight-bold">Usuario</label>
+                                        <input type="text" class="form-control" id="username" name="username" placeholder="Ingresa tu usuario" required autofocus>
+                                    </div>
+                                    
+                                    <div class="form-group mb-4">
+                                        <label for="password" class="form-label font-weight-bold">Contraseña</label>
+                                        <input type="password" class="form-control" id="password" name="password" placeholder="Ingresa tu contraseña" required>
+                                    </div>
+                                    
+                                    <button type="submit" class="btn btn-success btn-block w-100 fw-bold">Entrar</button>
+                                </form>
+
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

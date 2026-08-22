@@ -3,6 +3,7 @@ from django.contrib import admin
 from django.contrib.admin.models import LogEntry
 from django.db import models
 from .models import Producto, Proveedor, Venta, PedidoProveedor
+from .models import Tienda
 
 
 date_widget = forms.DateInput(attrs={'type': 'date'})
@@ -55,9 +56,10 @@ class ProductoAdmin(admin.ModelAdmin):
         models.DateField: {'widget': date_widget},
         models.DateTimeField: {'widget': datetime_widget},
     }
-    list_display = ('identificador', 'nombre', 'proveedor', 'precio', 'stock', 'stock_minimo')
-    list_filter = ('proveedor',)
+    list_display = ('identificador', 'nombre', 'proveedor', 'precio', 'stock', 'stock_minimo', 'fecha_vencimiento')
+    list_filter = ('proveedor', 'fecha_vencimiento')
     search_fields = ('identificador', 'nombre', 'proveedor__nombre', 'codigo_barras')
+    ordering = ('nombre',)
     actions = ['crear_pedido_a_proveedor']
 
     class Media:
@@ -170,3 +172,6 @@ admin.site.register(Proveedor, ProveedorAdmin)
 admin.site.register(Venta, VentaAdmin)
 admin.site.register(PedidoProveedor, PedidoProveedorAdmin)
 admin.site.register(LogEntry, LogEntryAdmin)
+
+
+

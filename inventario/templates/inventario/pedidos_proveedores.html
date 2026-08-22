@@ -17,64 +17,64 @@
         {% endfor %}
     {% endif %}
 
-    <!-- Formulario para crear pedido -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-success text-white text-center">
-            <h5 class="mb-0">➕ Crear Nuevo Pedido</h5>
-        </div>
-        <div class="card-body">
-            <form method="post">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="crear">
-                <div class="mb-3">
-                    <label for="producto_codigo" class="form-label fw-bold">📦 Producto (Buscar por código de barras)</label>
-                    <div class="input-group">
-                        <input type="text" id="producto_codigo" class="form-control" placeholder="Ingresa código de barras">
-                        <button type="button" id="buscarProducto" class="btn btn-outline-secondary">Buscar</button>
-                    </div>
-                    <div class="form-text">Si encuentras el producto, se seleccionará automáticamente en la lista.</div>
+    <div class="card pedido-card mb-4">
+        <div class="card-header pedido-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0">➕ Crear nuevo pedido</h5>
+                    <small class="d-block mt-1 opacity-75">Busca el producto, selecciona su proveedor y define la cantidad.</small>
                 </div>
-                <div class="mb-3 d-none">
-                    <select name="producto" id="producto" class="form-select" required>
-                        <option value="">Seleccionar producto</option>
-                        {% for p in productos %}
-                        <option value="{{ p.id }}" data-codigo="{{ p.codigo_barras|default_if_none:'' }}" {% if producto_filtro and producto_filtro.id == p.id %}selected{% endif %}>{{ p.nombre }} ({{ p.proveedor.nombre }})</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="mb-3">
-                    <label for="cantidad" class="form-label fw-bold">🔢 Cantidad</label>
-                    <input type="number" name="cantidad" id="cantidad" class="form-control" min="1" value="1" required>
-                </div>
-                    <div class="text-center">
-                        <button type="submit" class="btn btn-success btn-lg px-4">🚀 Crear Pedido</button>
-                    </div>
-                </form>
+                <span class="badge bg-light text-success px-3 py-2">Nuevo</span>
             </div>
         </div>
-    </div>
-
-    <!-- Filtro por producto -->
-    <div class="card shadow-sm mb-4">
         <div class="card-body">
-            <form method="get" class="row g-3">
-                <div class="col-md-12">
-                    <label for="producto_id" class="form-label fw-bold">🔍 Filtrar por Producto</label>
-                    <select name="producto_id" id="producto_id" class="form-select">
-                        <option value="">Todos los productos</option>
-                        {% for p in productos %}
-                        <option value="{{ p.id }}" {% if producto_filtro and producto_filtro.id == p.id %}selected{% endif %}>{{ p.nombre }}</option>
-                        {% endfor %}
-                    </select>
+            <form method="post" class="pedido-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="crear">
+
+                <div class="pedido-grid">
+                    <div class="pedido-field">
+                        <label for="producto_busqueda" class="form-label fw-bold">🔎 Buscar producto</label>
+                        <input type="text" id="producto_busqueda" class="form-control custom-input" placeholder="Nombre o código de barras">
+                        <div class="form-text">Escribe el nombre o el código y luego selecciónalo.</div>
+                    </div>
+
+                    <div class="pedido-field">
+                        <label for="producto" class="form-label fw-bold">📦 Producto</label>
+                        <select name="producto" id="producto" class="form-select custom-select-field" required>
+                            <option value="">Seleccionar producto</option>
+                            {% for p in productos %}
+                            <option value="{{ p.id }}" data-nombre="{{ p.nombre }}" data-codigo="{{ p.codigo_barras|default_if_none:'' }}" data-proveedor-id="{{ p.proveedor.id }}" data-proveedor-nombre="{{ p.proveedor.nombre }}">
+                                {{ p.nombre }}{% if p.codigo_barras %} - {{ p.codigo_barras }}{% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="pedido-field">
+                        <label for="proveedor" class="form-label fw-bold">🏪 Proveedor</label>
+                        <select name="proveedor" id="proveedor" class="form-select custom-select-field" required>
+                            <option value="">Seleccionar proveedor</option>
+                            {% for proveedor in proveedores %}
+                            <option value="{{ proveedor.id }}">{{ proveedor.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="pedido-field">
+                        <label for="cantidad" class="form-label fw-bold">🔢 Cantidad</label>
+                        <input type="number" name="cantidad" id="cantidad" class="form-control custom-input" min="1" value="1" required>
+                    </div>
                 </div>
-                <div class="col-12 text-end">
-                    <button type="submit" class="btn btn-primary">📋 Filtrar</button>
+
+                <div class="pedido-actions">
+                    <div id="searchFeedback" class="search-feedback success" role="status">Escribe para buscar un producto.</div>
+                    <button type="submit" class="btn btn-success pedido-btn">Crear pedido</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Tabla de pedidos -->
     <div class="card shadow-sm">
         <div class="card-header bg-secondary text-white">
             <strong>Lista de Pedidos</strong>
@@ -143,11 +143,11 @@
                                         <button type="submit" class="btn btn-sm btn-warning">Cancelar</button>
                                     </form>
                                     {% endif %}
-                                    <form method="post" class="d-inline">
+                                    <form method="post" class="d-inline" data-confirm-message="¿Eliminar pedido de '{{ pedido.producto.nombre }}' (cantidad: {{ pedido.cantidad }})?">
                                         {% csrf_token %}
                                         <input type="hidden" name="action" value="eliminar">
                                         <input type="hidden" name="pedido_id" value="{{ pedido.id }}">
-                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('¿Eliminar este pedido?')">Eliminar</button>
+                                        <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
                                     </form>
                                 </div>
                             </td>
@@ -166,40 +166,71 @@
 </div>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const buscarProductoBtn = document.getElementById('buscarProducto');
-        const productoCodigoInput = document.getElementById('producto_codigo');
-        const productoSelect = document.getElementById('producto');
+document.addEventListener('DOMContentLoaded', function () {
+    const searchInput = document.getElementById('producto_busqueda');
+    const productSelect = document.getElementById('producto');
+    const providerSelect = document.getElementById('proveedor');
+    const feedback = document.getElementById('searchFeedback');
 
-        function buscarPorCodigo() {
-            const codigo = productoCodigoInput.value.trim().toLowerCase();
-            if (!codigo) {
-                productoSelect.selectedIndex = 0;
-                return;
-            }
+    function syncProvider() {
+        const selectedOption = productSelect.options[productSelect.selectedIndex];
 
-            const opciones = Array.from(productoSelect.options);
-            const coincidencia = opciones.find(option => {
-                const valor = option.dataset.codigo ? option.dataset.codigo.toLowerCase() : '';
-                return valor === codigo;
-            });
-
-            if (coincidencia) {
-                productoSelect.value = coincidencia.value;
-                coincidencia.scrollIntoView({ block: 'nearest' });
-            } else {
-                productoSelect.selectedIndex = 0;
-                alert('No se encontró ningún producto con ese código de barras.');
-            }
+        if (!selectedOption || !selectedOption.value) {
+            providerSelect.value = '';
+            feedback.textContent = 'Escribe para buscar un producto.';
+            feedback.className = 'form-text text-muted';
+            return;
         }
 
-        buscarProductoBtn.addEventListener('click', buscarPorCodigo);
-        productoCodigoInput.addEventListener('keypress', function(event) {
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                buscarPorCodigo();
+        const proveedorId = selectedOption.dataset.proveedorId || '';
+        const proveedorNombre = selectedOption.dataset.proveedorNombre || 'Sin proveedor';
+
+        if (proveedorId) {
+            providerSelect.value = proveedorId;
+        } else {
+            providerSelect.value = '';
+        }
+
+        feedback.textContent = `Proveedor cargado: ${proveedorNombre}`;
+        feedback.className = 'form-text text-success';
+    }
+
+    function searchProduct() {
+        const texto = searchInput.value.trim().toLowerCase();
+
+        if (!texto) {
+            productSelect.selectedIndex = 0;
+            syncProvider();
+            return;
+        }
+
+        let match = null;
+        Array.from(productSelect.options).forEach(function (option) {
+            if (!option.value) return;
+
+            const nombre = (option.dataset.nombre || '').toLowerCase();
+            const codigo = (option.dataset.codigo || '').toLowerCase();
+            if (nombre.includes(texto) || codigo.includes(texto)) {
+                if (!match) {
+                    match = option;
+                }
             }
         });
-    });
+
+        if (match) {
+            productSelect.value = match.value;
+            syncProvider();
+        } else {
+            productSelect.selectedIndex = 0;
+            providerSelect.value = '';
+            feedback.textContent = 'No se encontró ningún producto con ese nombre o código.';
+            feedback.className = 'form-text text-danger';
+        }
+    }
+
+    searchInput.addEventListener('input', searchProduct);
+    productSelect.addEventListener('change', syncProvider);
+});
 </script>
+
 {% endblock %}
