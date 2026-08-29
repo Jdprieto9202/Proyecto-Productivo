@@ -54,8 +54,12 @@
                 {% for detalle in detalles_v %}
                     <div class="ticket-line">
                         <span class="ticket-product">{% if detalle.producto %}{{ detalle.producto.nombre }}{% else %}{{ detalle.venta.producto_nombre|default:'Producto manual' }}{% endif %} x{{ detalle.cantidad }}</span>
-                        <span class="ticket-price">${{ detalle.precio_unitario }}</span>
-                        <span class="ticket-amount">${{ detalle.subtotal }}</span>
+                        
+                        <!-- Precio unitario con separador de miles y sin decimales (puedes cambiar el 0 por la cantidad de decimales si los usas) -->
+                        <span class="ticket-price">${{ detalle.precio_unitario|floatformat:"2" }}</span>
+                        
+                        <!-- Subtotal con separador de miles -->
+                        <span class="ticket-amount">${{ detalle.subtotal|floatformat:"2" }}</span>
                     </div>
                 {% empty %}
                     <div class="ticket-line small text-muted">(sin detalles)</div>
@@ -71,9 +75,7 @@
         {% if selected_fecha %}<input type="hidden" name="fecha" value="{{ selected_fecha }}">{% endif %}
         {% if selected_mes %}<input type="hidden" name="mes" value="{{ selected_mes }}">{% endif %}
 
-        <button type="submit" class="btn btn-sm btn-outline-danger">
-            <i class="fas fa-trash-alt mr-1"></i>Eliminar venta
-        </button>
+        
     </form>
 </div>
             <div class="ticket-divider"></div>
@@ -83,7 +85,7 @@
 
         <div class="ticket-total-block">
             <span>TOTAL</span>
-            <strong>${{ total_dia }}</strong>
+            <strong>${{ total_dia | floatformat:"2" }}</strong>
         </div>
     </div>
     {% else %}

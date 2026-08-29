@@ -6,7 +6,7 @@
     <div class="d-flex justify-content-between align-items-center no-print mb-4">
         <h1>📊 Reporte de Ventas</h1>
         <div>
-            <a href="{% url 'guia_reportes' %}" class="btn btn-info" target="_blank">
+            <a href="{% url 'guia_reportes' %}" class="btn btn-info">
                 ℹ️ Ayuda
             </a>
             <a href="{% url 'exportar_ventas_excel' %}?{% if selected_fecha %}fecha={{ selected_fecha }}{% elif selected_mes %}mes={{ selected_mes }}{% endif %}" class="btn btn-success">
@@ -96,7 +96,8 @@
                                             {% else %}
                                                 <ul class="list-unstyled mb-0 small">
                                                     {% for detalle in detalles_v %}
-                                                    <li>{% if detalle.producto %}{{ detalle.producto.nombre }}{% else %}{{ detalle.venta.producto_nombre|default:'Producto manual' }}{% endif %} x{{ detalle.cantidad }} — ${{ detalle.subtotal }}</li>
+                                                    <!-- Se añadió |floatformat:"2" al subtotal del detalle -->
+                                                    <li>{% if detalle.producto %}{{ detalle.producto.nombre }}{% else %}{{ detalle.venta.producto_nombre|default:'Producto manual' }}{% endif %} x{{ detalle.cantidad }} — ${{ detalle.subtotal|floatformat:"2" }}</li>
                                                     {% empty %}
                                                     <li class="text-muted">(sin detalles)</li>
                                                     {% endfor %}
@@ -104,7 +105,8 @@
                                             {% endif %}
                                         </td>
                                         <td>{{ cantidad_items }}</td>
-                                        <td><strong>${{ subtotal_v }}</strong></td>
+                                        <!-- Se añadió |floatformat:"2" al total de la venta -->
+                                        <td><strong>${{ subtotal_v|floatformat:"2"}}</strong></td>
                                     </tr>
                                     {% endwith %}
                                     {% endfor %}
@@ -114,7 +116,7 @@
                     </div>
                     <div class="card-footer d-flex justify-content-between">
                         <strong>TOTAL</strong>
-                        <strong>${{ total_dia }}</strong>
+                        <strong>${{ total_dia|floatformat:"2" }}</strong>
                     </div>
                 </div>
                 {% else %}

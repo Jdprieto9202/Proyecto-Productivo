@@ -13,7 +13,7 @@
             <button type="button" class="btn btn-warning mr-2" data-toggle="modal" data-target="#modalImportarExcel">
                 📥 Importar desde Excel
             </button>
-            <a href="{% url 'guia_inventario' %}" class="btn btn-info" target="_blank">
+            <a href="{% url 'guia_inventario' %}" class="btn btn-info">
                 ℹ️ Ayuda
             </a>
         </div>
@@ -271,12 +271,7 @@
                     <td>
                         <div class="d-flex gap-2 flex-wrap">
                             <a href="{% url 'lista_productos' %}?editar_producto={{ p.id }}" class="btn btn-sm btn-outline-primary">Editar</a>
-                           <form method="post" class="d-inline form-eliminar-venta" data-mensaje="¿Eliminar el producto '{{ p.nombre }}'?">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="eliminar_producto">
-    <input type="hidden" name="producto_id" value="{{ p.id }}">
-    <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
-</form>
+                           
                             {% if p.stock <= p.stock_minimo %}
                                 <a href="{% url 'pedidos_proveedores' %}?producto_id={{ p.id }}" target="_blank" class="btn btn-sm btn-warning">Pedir</a>
                             {% else %}

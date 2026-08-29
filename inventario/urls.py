@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 from . import views
 
 urlpatterns = [
@@ -28,4 +28,10 @@ urlpatterns = [
     path('usuarios/crear/', views.crear_usuario_estandar, name='crear_usuario_estandar'),
     path('usuarios/<int:usuario_id>/editar/', views.editar_usuario_estandar, name='editar_usuario_estandar'),
     path('usuarios/<int:usuario_id>/eliminar/', views.eliminar_usuario_estandar, name='eliminar_usuario_estandar'),
+    
+    # ─── SOLUCIÓN: Sobrescribir el login de Django para que use tu vista 'inicio' ───
+    path('cuentas/login/', views.inicio, name='login'),
+    
+    # Mantiene las demás rutas de autenticación (como recuperación de contraseña)
+    path('cuentas/', include('django.contrib.auth.urls')),
 ]

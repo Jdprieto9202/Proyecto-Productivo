@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'inventario',
+    'django.contrib.humanize'
 ]
 
 MIDDLEWARE = [
@@ -56,7 +57,8 @@ ROOT_URLCONF = 'sgiv.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [os.path.join(BASE_DIR, 'templates')],
+        # Reemplazamos os.path.join por la sintaxis nativa de Path:
+        'DIRS': [BASE_DIR / 'templates'], 
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -119,6 +121,10 @@ USE_I18N = True
 
 USE_TZ = True
 
+USE_L10N = True
+
+USE_THOUSAND_SEPARATOR = True
+
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.1/howto/static-files/
@@ -127,5 +133,12 @@ STATIC_URL = 'static/'
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'static'),
 ]
-LOGIN_URL = 'iniciar_sesion'
-LOGIN_REDIRECT_URL = 'inicio'
+LOGIN_URL = 'login'        
+LOGIN_REDIRECT_URL = 'lista_productos' 
+# Configuración real para envío de correos mediante SMTP de Gmail
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'jefersonprieto6@gmail.com'          # Tu correo electrónico de Gmail
+EMAIL_HOST_PASSWORD = 'aozt qjkh ijsn sroq' # La contraseña de aplicación de 16 dígitos generada en Google

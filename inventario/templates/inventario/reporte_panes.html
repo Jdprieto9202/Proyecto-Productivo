@@ -148,8 +148,8 @@
                             <td><small>{{ detalle.venta.fecha|date:"d/m/Y H:i" }}</small></td>
                             <td><strong>{{ detalle.producto.nombre }}</strong></td>
                             <td>{{ detalle.cantidad }}</td>
-                            <td>${{ detalle.precio_unitario|floatformat:2 }}</td>
-                            <td><strong>${{ detalle.subtotal|floatformat:2 }}</strong></td>
+                            <td>${{ detalle.precio_unitario}}</td>
+                            <td><strong>${{ detalle.subtotal}}</strong></td>
                         </tr>
                         {% endfor %}
                     </tbody>

@@ -1,0 +1,36 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SGIV - Accesos</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg,#1a1a2e 0%,#16213e 55%,#0f3460 100%); min-height: 100vh; }
+        .lp-nav { background: rgba(15,52,96,0.97); padding: 14px 0; }
+        .lp-nav .brand { color:#fff; font-size:1.4rem; font-weight:900; letter-spacing:2px; text-decoration:none; }
+        .auth-box { background:#fff; border-radius:18px; padding:38px 34px; box-shadow:0 24px 70px rgba(0,0,0,0.28); max-width: 450px; margin: 60px auto; }
+        .auth-box input { border-radius:10px !important; padding:12px 14px !important; }
+        .btn-enter { background:linear-gradient(135deg,#0f3460,#1a1a2e); color:#fff; border-radius:10px; padding:13px; font-size:1rem; font-weight:700; width:100%; border:none; transition:opacity 0.2s; }
+        .btn-enter:hover { opacity:0.88; color: #fff; }
+    </style>
+</head>
+<body>
+
+<nav class="lp-nav mb-4">
+    <div class="container">
+        <a href="/" class="brand">SGIV</a>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="auth-box">
+        <!-- Aquí Django insertará el código de password_reset_form.html -->
+        {% block content %}
+        {% endblock %}
+    </div>
+</div>
+
+</body>
+</html>

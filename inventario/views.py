@@ -338,6 +338,7 @@ def exportar_inventario_excel(request):
 
 
 @login_required(login_url='inicio')
+@login_required(login_url='inicio')
 def importar_inventario_excel(request):
     """Crea o actualiza productos a partir de un archivo Excel."""
     if request.method != 'POST' or not request.FILES.get('archivo_excel'):
@@ -355,73 +356,81 @@ def importar_inventario_excel(request):
     creados = 0
     actualizados = 0
     errores = 0
+    
+    from django.db import transaction
 
-    filas = list(ws.iter_rows(min_row=2, values_only=True))
-    for fila in filas:
-        if not fila or not any(fila):
-            continue
-        try:
-            identificador, nombre, codigo_barras, precio, stock, stock_minimo, proveedor_nombre, fecha_vencimiento = (
-                list(fila) + [None] * (8 - len(fila))
-            )[:8]
-
-            if not nombre or not proveedor_nombre:
-                errores += 1
-                continue
-
-            proveedor, _ = Proveedor.objects.get_or_create(nombre=str(proveedor_nombre).strip())
-
-            fecha_vencimiento_val = None
-            if fecha_vencimiento:
-                if isinstance(fecha_vencimiento, datetime):
-                    fecha_vencimiento_val = fecha_vencimiento.date()
-                else:
-                    try:
-                        fecha_vencimiento_val = datetime.strptime(str(fecha_vencimiento)[:10], '%Y-%m-%d').date()
-                    except ValueError:
-                        fecha_vencimiento_val = None
-
-            codigo_barras_val = str(codigo_barras).strip() if codigo_barras else None
-            producto_existente = None
-            if codigo_barras_val:
-                producto_existente = Producto.objects.filter(codigo_barras=codigo_barras_val).first()
-            if not producto_existente:
-                producto_existente = Producto.objects.filter(
-                    nombre__iexact=str(nombre).strip(), proveedor=proveedor
-                ).first()
-
-            if producto_existente:
-                producto_existente.identificador = str(identificador).strip() if identificador else producto_existente.identificador
-                producto_existente.nombre = str(nombre).strip()
-                producto_existente.codigo_barras = codigo_barras_val or producto_existente.codigo_barras
-                producto_existente.precio = Decimal(str(precio or 0))
-                producto_existente.stock = int(stock or 0)
-                producto_existente.stock_minimo = int(stock_minimo or 0)
-                producto_existente.proveedor = proveedor
-                producto_existente.fecha_vencimiento = fecha_vencimiento_val
-                producto_existente.save()
-                actualizados += 1
-            else:
-                Producto.objects.create(
-                    identificador=str(identificador).strip() if identificador else None,
-                    nombre=str(nombre).strip(),
-                    codigo_barras=codigo_barras_val,
-                    precio=Decimal(str(precio or 0)),
-                    stock=int(stock or 0),
-                    stock_minimo=int(stock_minimo or 0),
-                    proveedor=proveedor,
-                    fecha_vencimiento=fecha_vencimiento_val,
-                )
-                creados += 1
-        except Exception:
-            errores += 1
-
-    messages.success(
-        request,
-        f'Importación completada: {creados} creados, {actualizados} actualizados, {errores} con errores.'
-    )
-    return redirect('lista_productos')
-
+    try:
+        with transaction.atomic():
+            filas = list(ws.iter_rows(min_row=2, values_only=True))
+            for fila in filas:
+                if not fila or not any(fila):
+                    continue
+                try:
+                    identificador, nombre, codigo_barras, precio, stock, stock_minimo, proveedor_nombre, fecha_vencimiento = (
+                        list(fila) + [None] * (8 - len(fila))
+                    )[:8]
+        
+                    if not nombre or not proveedor_nombre:
+                        errores += 1
+                        continue
+        
+                    proveedor, _ = Proveedor.objects.get_or_create(nombre=str(proveedor_nombre).strip())
+        
+                    fecha_vencimiento_val = None
+                    if fecha_vencimiento:
+                        if isinstance(fecha_vencimiento, datetime):
+                            fecha_vencimiento_val = fecha_vencimiento.date()
+                        else:
+                            try:
+                                fecha_vencimiento_val = datetime.strptime(str(fecha_vencimiento)[:10], '%Y-%m-%d').date()
+                            except ValueError:
+                                fecha_vencimiento_val = None
+        
+                    codigo_barras_val = str(codigo_barras).strip() if codigo_barras else None
+                    producto_existente = None
+                    if codigo_barras_val:
+                        producto_existente = Producto.objects.filter(codigo_barras=codigo_barras_val).first()
+                    if not producto_existente:
+                        producto_existente = Producto.objects.filter(
+                            nombre__iexact=str(nombre).strip(), proveedor=proveedor
+                        ).first()
+        
+                    if producto_existente:
+                        producto_existente.identificador = str(identificador).strip() if identificador else producto_existente.identificador
+                        producto_existente.nombre = str(nombre).strip()
+                        producto_existente.codigo_barras = codigo_barras_val or producto_existente.codigo_barras
+                        producto_existente.precio = Decimal(str(precio or 0))
+                        producto_existente.stock = int(stock or 0)
+                        producto_existente.stock_minimo = int(stock_minimo or 0)
+                        producto_existente.proveedor = proveedor
+                        producto_existente.fecha_vencimiento = fecha_vencimiento_val
+                        producto_existente.save()
+                        actualizados += 1
+                    else:
+                        Producto.objects.create(
+                            identificador=str(identificador).strip() if identificador else None,
+                            nombre=str(nombre).strip(),
+                            codigo_barras=codigo_barras_val,
+                            precio=Decimal(str(precio or 0)),
+                            stock=int(stock or 0),
+                            stock_minimo=int(stock_minimo or 0),
+                            proveedor=proveedor,
+                            fecha_vencimiento=fecha_vencimiento_val,
+                        )
+                        creados += 1
+                except Exception as e:
+                    # Capturamos el error exacto en la terminal para saber qué pasa
+                    print(f"--- ERROR EN FILA ---: {e}")
+                    errores += 1
+        
+        messages.success(
+            request,
+            f'Importación completada: {creados} creados, {actualizados} actualizados, {errores} con errores.'
+        )
+        return redirect('lista_productos')
+    except Exception as e:
+        messages.error(request, f'Error crítico en la transacción: {e}')
+        return redirect('lista_productos')
 # --- VISTAS DE TRANSACCIÓN (REGISTRO DE VENTAS) ---
 
 def _descontar_stock_fefo(producto, cantidad):
