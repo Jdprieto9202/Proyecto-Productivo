@@ -338,7 +338,6 @@ def exportar_inventario_excel(request):
 
 
 @login_required(login_url='inicio')
-@login_required(login_url='inicio')
 def importar_inventario_excel(request):
     """Crea o actualiza productos a partir de un archivo Excel."""
     if request.method != 'POST' or not request.FILES.get('archivo_excel'):
