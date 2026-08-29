@@ -5,7 +5,12 @@
 <div class="container mt-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>🛒 Gestión de Pedidos a Proveedores</h2>
-        <a href="{% url 'lista_productos' %}" class="btn btn-outline-secondary btn-sm">Volver al Inventario</a>
+        <div>
+            <a href="{% url 'guia_pedidos' %}" class="btn btn-info" target="_blank">
+                ℹ️ Ayuda
+            </a>
+            <a href="{% url 'lista_productos' %}" class="btn btn-outline-secondary btn-sm">Volver al Inventario</a>
+        </div>
     </div>
 
     {% if messages %}
@@ -75,32 +80,49 @@
         </div>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-header bg-secondary text-white">
-            <strong>Lista de Pedidos</strong>
+    <div class="card pedidos-list-card">
+        <div class="pedidos-list-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <strong class="fs-5">📋 Lista de Pedidos</strong>
+                    <span class="pedidos-count-badge">{{ pedidos|length }} pedido{{ pedidos|length|pluralize }}</span>
+                </div>
+            </div>
+            <div class="filtro-estado-group mt-3">
+                <span class="filtro-estado-label">Filtrar por estado:</span>
+                <a href="?{% if producto_filtro %}producto_id={{ producto_filtro.id }}&{% endif %}estado=" class="filtro-chip {% if not estado_filtro %}active{% endif %}">Todos</a>
+                {% for valor, etiqueta in estados %}
+                <a href="?{% if producto_filtro %}producto_id={{ producto_filtro.id }}&{% endif %}estado={{ valor }}" class="filtro-chip {% if estado_filtro == valor %}active{% endif %}">{{ etiqueta }}</a>
+                {% endfor %}
+            </div>
         </div>
         <div class="card-body">
             {% if pedidos %}
             <div class="table-responsive">
-                <table class="table table-bordered table-hover">
-                    <thead class="table-dark">
+                <table class="table table-hover tabla-pedidos">
+                    <thead>
                         <tr>
+                            <th>Código Factura</th>
                             <th>Producto</th>
                             <th>Proveedor</th>
                             <th>Cantidad</th>
                             <th>Estado</th>
                             <th>Fecha Pedido</th>
                             <th>Fecha Recepción</th>
+                            <th>Fecha Vencimiento</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for pedido in pedidos %}
                         <tr>
+                            <td><span class="codigo-factura-chip">{{ pedido.codigo_factura|default:"-" }}</span></td>
                             <td>{{ pedido.producto.nombre }}</td>
                             <td>{{ pedido.proveedor.nombre }}</td>
                             <td>
-                                {% if pedido.estado == 'P' or pedido.estado == 'E' %}
+                                {% if pedido.estado == 'R' %}
+                                {{ pedido.cantidad }}
+                                {% else %}
                                 <form method="post" class="d-inline">
                                     {% csrf_token %}
                                     <input type="hidden" name="action" value="editar">
@@ -110,8 +132,6 @@
                                         <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
                                     </div>
                                 </form>
-                                {% else %}
-                                {{ pedido.cantidad }}
                                 {% endif %}
                             </td>
                             <td>
@@ -128,12 +148,29 @@
                             <td>{{ pedido.fecha_pedido|date:"d/m/Y H:i" }}</td>
                             <td>{% if pedido.fecha_recepcion %}{{ pedido.fecha_recepcion|date:"d/m/Y" }}{% else %}-{% endif %}</td>
                             <td>
+                                {% if pedido.fecha_vencimiento %}
+                                {{ pedido.fecha_vencimiento|date:"d/m/Y" }}
+                                {% else %}
+                                <form method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="editar_vencimiento">
+                                    <input type="hidden" name="pedido_id" value="{{ pedido.id }}">
+                                    <div class="input-group input-group-sm" style="width: 160px;">
+                                        <input type="date" name="fecha_vencimiento" id="fecha_venc_{{ pedido.id }}" class="form-control form-control-sm">
+                                        <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
+                                    </div>
+                                </form>
+                                {% endif %}
+                            </td>
+                            <td>
                                 <div class="d-flex gap-2 flex-wrap">
+                                    <a href="{% url 'imprimir_factura_pedido' pedido.id %}" target="_blank" class="btn btn-sm btn-outline-primary">🖨️ Factura</a>
                                     {% if pedido.estado == 'P' or pedido.estado == 'E' %}
-                                    <form method="post" class="d-inline">
+                                    <form method="post" class="d-inline form-recibido">
                                         {% csrf_token %}
                                         <input type="hidden" name="action" value="marcar_recibido">
                                         <input type="hidden" name="pedido_id" value="{{ pedido.id }}">
+                                        <input type="hidden" name="fecha_vencimiento" class="campo-vencimiento-recibido" data-vencimiento-input="fecha_venc_{{ pedido.id }}">
                                         <button type="submit" class="btn btn-sm btn-success">Recibido</button>
                                     </form>
                                     <form method="post" class="d-inline">
@@ -143,12 +180,6 @@
                                         <button type="submit" class="btn btn-sm btn-warning">Cancelar</button>
                                     </form>
                                     {% endif %}
-                                    <form method="post" class="d-inline" data-confirm-message="¿Eliminar pedido de '{{ pedido.producto.nombre }}' (cantidad: {{ pedido.cantidad }})?">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="action" value="eliminar">
-                                        <input type="hidden" name="pedido_id" value="{{ pedido.id }}">
-                                        <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
-                                    </form>
                                 </div>
                             </td>
                         </tr>
@@ -167,6 +198,19 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    // Si el usuario escribió una fecha de vencimiento pero no le dio "Guardar",
+    // la copiamos al formulario de "Recibido" para no bloquear la recepción.
+    document.querySelectorAll('.form-recibido').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            const hidden = form.querySelector('.campo-vencimiento-recibido');
+            if (!hidden) return;
+            const input = document.getElementById(hidden.dataset.vencimientoInput);
+            if (input && input.value) {
+                hidden.value = input.value;
+            }
+        });
+    });
+
     const searchInput = document.getElementById('producto_busqueda');
     const productSelect = document.getElementById('producto');
     const providerSelect = document.getElementById('proveedor');

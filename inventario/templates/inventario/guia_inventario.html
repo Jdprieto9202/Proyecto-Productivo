@@ -1,0 +1,162 @@
+{% extends 'inventario/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="mb-4">📚 Guía de Uso - Inventario</h1>
+
+    <div class="row">
+        <!-- Estadísticas -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5>📊 Tarjetas de Estadísticas</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <span class="badge badge-primary">Cantidades Totales</span> - Suma del stock de todos los productos
+                        </li>
+                        <li class="list-group-item">
+                            <span class="badge badge-warning">Cantidades Bajas</span> - Productos con stock igual o por debajo del mínimo
+                        </li>
+                        <li class="list-group-item">
+                            <span class="badge badge-info">Vendidos Hoy</span> - Unidades vendidas en las últimas 24 horas
+                        </li>
+                        <li class="list-group-item">
+                            <span class="badge badge-success">Ingresos Hoy</span> - Dinero generado por ventas del día
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Consulta de precios -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5>🔎 Consulta de Precios</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <strong>🔍 Campo de búsqueda:</strong> Escribe el nombre o código de barras del producto
+                        </li>
+                        <li class="list-group-item">
+                            <strong>💲 Buscar precio:</strong> Muestra una tabla con los productos encontrados y su precio
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Gestión de productos -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5>➕ Gestionar Productos</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <strong>Crear producto:</strong> Completa el formulario y presiona "Crear producto"
+                        </li>
+                        <li class="list-group-item">
+                            <strong>Editar producto:</strong> Click en "Editar" en la fila del producto
+                        </li>
+                        <li class="list-group-item">
+                            <strong>Eliminar producto:</strong> Click en "Eliminar" (pide confirmación)
+                        </li>
+                        <li class="list-group-item">
+                            <strong>Campos obligatorios:</strong> Nombre, Precio, Cantidades, Cantidades mínimas y Proveedor
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de inventario -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5>📦 Tabla de Inventario</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <strong>🔍 Buscar:</strong> Filtra por nombre de producto o proveedor
+                        </li>
+                        <li class="list-group-item">
+                            <strong>📊 Filtrar por estado:</strong> Disponible, Cantidades Bajas, Agotado o Vencido
+                        </li>
+                        <li class="list-group-item">
+                            <strong>📅 Vencimiento:</strong> Muestra días restantes o vencidos con colores de alerta
+                        </li>
+                        <li class="list-group-item">
+                            <strong>🛒 Pedir:</strong> Disponible cuando el producto tiene cantidades bajas
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de Referencia -->
+    <div class="card mt-2">
+        <div class="card-header bg-info text-white">
+            <h5>📖 Referencia Rápida</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Función</th>
+                            <th>Acción</th>
+                            <th>Resultado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Buscar producto</strong></td>
+                            <td>Escribe en el campo de búsqueda</td>
+                            <td>Filtra la tabla en tiempo real</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Filtrar estado</strong></td>
+                            <td>Selecciona en el dropdown de estados</td>
+                            <td>Muestra solo productos con ese estado</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Consultar precio</strong></td>
+                            <td>Escribe nombre/código y presiona "Buscar precio"</td>
+                            <td>Muestra tabla con resultados</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Editar producto</strong></td>
+                            <td>Click en "Editar"</td>
+                            <td>Carga los datos en el formulario</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Eliminar producto</strong></td>
+                            <td>Click en "Eliminar"</td>
+                            <td>Solicita confirmación y elimina el registro</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Pedir a proveedor</strong></td>
+                            <td>Click en "Pedir"</td>
+                            <td>Abre pedidos con el producto preseleccionado</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <a href="{% url 'lista_productos' %}" class="btn btn-primary mt-4">
+        ← Volver al Inventario
+    </a>
+</div>
+{% endblock %}

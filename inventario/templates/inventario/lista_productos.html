@@ -1,11 +1,91 @@
 {% extends 'inventario/base.html' %}
 {% load static %}
+{% load formato_filters %}
 
 {% block content %}
 <div class="container mt-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>📦 Consulta de Inventario</h2>
-        
+        <div class="d-flex align-items-center">
+            <a href="{% url 'exportar_inventario_excel' %}" class="btn btn-success mr-2">
+                📤 Exportar a Excel
+            </a>
+            <button type="button" class="btn btn-warning mr-2" data-toggle="modal" data-target="#modalImportarExcel">
+                📥 Importar desde Excel
+            </button>
+            <a href="{% url 'guia_inventario' %}" class="btn btn-info" target="_blank">
+                ℹ️ Ayuda
+            </a>
+        </div>
+    </div>
+
+    <!-- Modal: Importar Excel -->
+    <div class="modal fade" id="modalImportarExcel" tabindex="-1" role="dialog" aria-labelledby="modalImportarExcelLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <form method="post" action="{% url 'importar_inventario_excel' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalImportarExcelLabel">📥 Importar Inventario desde Excel</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted">
+                            El archivo debe tener las columnas en este orden: Identificador, Nombre, Código de Barras,
+                            Precio, Cantidades, Cantidades Mínimas, Proveedor, Fecha Vencimiento (YYYY-MM-DD).
+                            Si el producto ya existe (mismo código de barras o nombre+proveedor) se actualiza, de lo contrario se crea.
+                        </p>
+                        <input type="file" name="archivo_excel" accept=".xlsx" class="form-control" required>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-warning">Importar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjetas de Estadísticas Generales -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-2">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Cantidades Totales</h5>
+                    <p class="card-text display-4">{{ total_stock_general }}</p>
+                    <p class="small">unidades en inventario</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-2">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Cantidades Bajas</h5>
+                    <p class="card-text display-4">{{ productos_bajo_stock|length }}</p>
+                    <p class="small">productos con stock bajo</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-2">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Vendidos Hoy</h5>
+                    <p class="card-text display-4">{{ total_vendidos_hoy }}</p>
+                    <p class="small">últimas 24 horas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-2">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Ingresos Hoy</h5>
+                    <p class="card-text">$ {{ ingresos_hoy|floatformat:2 }}</p>
+                    <p class="small">ventas del día</p>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="card mb-4 shadow-sm">
@@ -65,14 +145,14 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Precio</label>
-                    <input type="number" step="0.01" name="precio" class="form-control" value="{{ producto_editar.precio|default_if_none:'0' }}" required>
+                    <input type="number" step="0.01" name="precio" class="form-control" value="{{ producto_editar.precio|stringformat:'.2f'|default_if_none:'0' }}" required>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">Stock</label>
+                    <label class="form-label">Cantidades</label>
                     <input type="number" name="stock" class="form-control" value="{{ producto_editar.stock|default_if_none:'0' }}" required>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">Stock mínimo</label>
+                    <label class="form-label">Cantidades mínimas</label>
                     <input type="number" name="stock_minimo" class="form-control" value="{{ producto_editar.stock_minimo|default_if_none:'0' }}" required>
                 </div>
                 <div class="col-md-2">
@@ -107,7 +187,7 @@
                     <select id="statusFilter" class="custom-select">
                         <option value="" >Todos los estados</option>
                         <option value="Disponible">Disponible</option>
-                        <option value="Stock Bajo">Stock Bajo</option>
+                        <option value="Cantidades Bajas">Cantidades Bajas</option>
                         <option value="Agotado">Agotado</option>
                         <option value="Vencido">Vencido</option>
                     </select>
@@ -123,7 +203,7 @@
                     <th>Producto</th>
                     <th>Proveedor</th>
                     <th>Precio</th>
-                    <th>Stock</th>
+                    <th>Cantidades</th>
                     <th>Vencimiento</th>
                     <th>Estado</th>
                     <th>Acción</th>
@@ -135,12 +215,30 @@
                     data-nombre="{{ p.nombre }}"
                     data-codigo="{{ p.codigo_barras|default_if_none:'' }}"
                     data-proveedor="{{ p.proveedor.nombre }}"
-                    data-precio="${{ p.precio }}"
+                    data-precio="{{ p.precio }}"
                     data-stock="{{ p.stock }}">
                     <td><strong>{{ p.nombre }}</strong></td>
                     <td>{{ p.proveedor.nombre }}</td>
-                    <td>${{ p.precio }}</td>
-                    <td>{{ p.stock }}</td>
+                    <td>${{ p.precio|precio_cop }}</td>
+                    <td>
+                        {{ p.stock }}
+                        {% if p.lotes %}
+                        <ul class="list-unstyled small text-muted mb-0 mt-1">
+                            {% for lote in p.lotes %}
+                            <li>
+                                {{ lote.cantidad }} uds
+                                {% if lote.fecha_vencimiento %}
+                                    — vence {{ lote.fecha_vencimiento|date:"d/m/Y" }}
+                                    {% if lote.dias_restantes < 0 %}<span class="text-danger">(vencido)</span>
+                                    {% elif lote.dias_restantes <= 7 %}<span class="text-warning">(vence pronto)</span>{% endif %}
+                                {% else %}
+                                    — sin fecha
+                                {% endif %}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% endif %}
+                    </td>
                     <td>
                         {% if p.fecha_vencimiento %}
                             {{ p.fecha_vencimiento|date:"d/m/Y" }}<br>
@@ -165,7 +263,7 @@
                         {% elif p.stock <= 0 %}
                             <span class="badge bg-secondary status-badge">Agotado</span>
                         {% elif p.stock <= p.stock_minimo %}
-                            <span class="badge bg-danger status-badge">Stock Bajo</span>
+                            <span class="badge bg-danger status-badge">Cantidades Bajas</span>
                         {% else %}
                             <span class="badge bg-success status-badge">Disponible</span>
                         {% endif %}
@@ -228,6 +326,11 @@
             });
         }
 
+        function formatearPrecioCOP(valor) {
+            const numero = Math.round(parseFloat(valor) || 0);
+            return numero.toLocaleString('es-CO');
+        }
+
         function showPriceResults(results) {
             if (!priceSearchResult) return;
             if (!results.length) {
@@ -241,7 +344,7 @@
                         <td>${product.nombre}</td>
                         <td>${product.codigo || '-'} </td>
                         <td>${product.proveedor}</td>
-                        <td>${product.precio}</td>
+                        <td>$${formatearPrecioCOP(product.precio)}</td>
                         <td>${product.stock}</td>
                     </tr>
                 `;
@@ -256,7 +359,7 @@
                                 <th>Código</th>
                                 <th>Proveedor</th>
                                 <th>Precio</th>
-                                <th>Stock</th>
+                                <th>Cantidades</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -327,53 +430,31 @@
         // ----------------------------------------------------
         // 2. INTERCEPCIÓN DE FORMULARIOS PARA MODAL CONFIRM
         // ----------------------------------------------------
-        let formularioAEliminar = null;
-
         document.addEventListener('submit', function(e) {
             const form = e.target;
-            
-            
             if (form.classList.contains('form-eliminar-venta') || form.hasAttribute('data-mensaje') || form.hasAttribute('data-confirm-message')) {
                 e.preventDefault();
-                formularioAEliminar = form;
-
                 const mensaje = form.getAttribute('data-mensaje') || form.getAttribute('data-confirm-message') || '¿Deseas eliminar este registro?';
                 
-                const titleEl = document.getElementById('appConfirmTitle');
-                const msgEl = document.getElementById('appConfirmMessage');
-                const btnOk = document.getElementById('appConfirmOk');
-
-                if (titleEl) titleEl.textContent = 'Confirmar eliminación';
-                if (msgEl) msgEl.textContent = mensaje;
-
-                if (btnOk) {
-                    btnOk.className = 'btn btn-danger btn-sm';
-                    btnOk.textContent = 'Sí, eliminar';
-                }
-
-                if (typeof $ !== 'undefined' && $('#appConfirmModal').modal) {
-                    $('#appConfirmModal').modal('show');
-                } else if (typeof bootstrap !== 'undefined') {
-                    const modal = new bootstrap.Modal(document.getElementById('appConfirmModal'));
-                    modal.show();
+                if (typeof window.showConfirm === 'function') {
+                    window.showConfirm(mensaje, 'Confirmar eliminación', 'Sí, eliminar', 'btn-danger').then(ok => {
+                        if (ok) {
+                            form.classList.remove('form-eliminar-venta');
+                            form.removeAttribute('data-mensaje');
+                            form.removeAttribute('data-confirm-message');
+                            form.submit();
+                        }
+                    });
+                } else {
+                    if (confirm(mensaje)) {
+                        form.classList.remove('form-eliminar-venta');
+                        form.removeAttribute('data-mensaje');
+                        form.removeAttribute('data-confirm-message');
+                        form.submit();
+                    }
                 }
             }
         });
-
-        const btnOk = document.getElementById('appConfirmOk');
-        if (btnOk) {
-            btnOk.addEventListener('click', function() {
-                if (formularioAEliminar) {
-                    // Remover temporalmente la clase/atributo para evitar re-disparar el listener
-                    formularioAEliminar.classList.remove('form-eliminar-venta');
-                    formularioAEliminar.removeAttribute('data-mensaje');
-                    formularioAEliminar.removeAttribute('data-confirm-message');
-                    
-                    // Simular el envío normal del formulario (esto preserva correctamente el CSRF token y cookies)
-                    formularioAEliminar.submit();
-                }
-            });
-        }
     });
 </script>
 {% endblock %}

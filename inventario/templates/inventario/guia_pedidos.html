@@ -1,0 +1,144 @@
+{% extends 'inventario/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="mb-4">📚 Guía de Uso - Pedidos a Proveedores</h1>
+
+    <div class="row">
+        <!-- Crear pedido -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5>➕ Crear Nuevo Pedido</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <strong>🔎 Buscar producto:</strong> Escribe el nombre o código de barras para localizarlo rápido
+                        </li>
+                        <li class="list-group-item">
+                            <strong>📦 Producto:</strong> Selecciona el producto a pedir
+                        </li>
+                        <li class="list-group-item">
+                            <strong>🏪 Proveedor:</strong> Se autocompleta según el producto elegido, pero puedes cambiarlo
+                        </li>
+                        <li class="list-group-item">
+                            <strong>🔢 Cantidad:</strong> Define cuántas unidades quieres pedir
+                        </li>
+                        <li class="list-group-item">
+                            <strong>Crear pedido:</strong> Registra el pedido con estado "Pendiente"
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lista de pedidos -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5>📋 Lista de Pedidos</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <strong>Filtrar por estado:</strong> Todos, Pendiente, En Proceso, Recibido o Cancelado
+                        </li>
+                        <li class="list-group-item">
+                            <span class="badge bg-warning text-dark">Pendiente</span> - Aún no se ha recibido
+                        </li>
+                        <li class="list-group-item">
+                            <span class="badge bg-info text-dark">En Proceso</span> - Está siendo gestionado
+                        </li>
+                        <li class="list-group-item">
+                            <span class="badge bg-success">Recibido</span> - Ya se sumó al inventario
+                        </li>
+                        <li class="list-group-item">
+                            <span class="badge bg-secondary">Cancelado</span> - No se recibirá
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Acciones sobre pedidos -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5>⚙️ Acciones sobre un Pedido</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <strong>Cantidad:</strong> Editable mientras el pedido no esté "Recibido"
+                        </li>
+                        <li class="list-group-item">
+                            <strong>Fecha de vencimiento:</strong> Se puede indicar antes de marcar como recibido
+                        </li>
+                        <li class="list-group-item">
+                            <strong>🖨️ Factura:</strong> Abre la factura del pedido en una pestaña nueva
+                        </li>
+                        <li class="list-group-item">
+                            <strong>Recibido:</strong> Suma la cantidad al stock del producto (requiere fecha de vencimiento)
+                        </li>
+                        <li class="list-group-item">
+                            <strong>Cancelar:</strong> Marca el pedido como cancelado sin afectar el inventario
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Referencia rápida -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5>📖 Referencia Rápida</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Función</th>
+                                    <th>Acción</th>
+                                    <th>Resultado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Buscar producto</strong></td>
+                                    <td>Escribe en el campo de búsqueda</td>
+                                    <td>Autocompleta producto y proveedor</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Filtrar estado</strong></td>
+                                    <td>Click en un chip de estado</td>
+                                    <td>Muestra solo pedidos con ese estado</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Guardar cantidad</strong></td>
+                                    <td>Cambia el número y presiona "Guardar"</td>
+                                    <td>Actualiza la cantidad del pedido</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Marcar recibido</strong></td>
+                                    <td>Click en "Recibido"</td>
+                                    <td>Suma stock y crea un lote con vencimiento</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <a href="{% url 'pedidos_proveedores' %}" class="btn btn-primary mt-2">
+        ← Volver a Pedidos
+    </a>
+</div>
+{% endblock %}

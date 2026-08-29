@@ -1,0 +1,73 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Factura {{ pedido.codigo_factura }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; color: #222; padding: 30px; max-width: 700px; margin: 0 auto; }
+        .factura-header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 12px; margin-bottom: 20px; }
+        .factura-header h1 { margin: 0; font-size: 22px; }
+        .factura-header p { margin: 2px 0; font-size: 13px; color: #555; }
+        .factura-codigo { text-align: right; font-size: 14px; margin-bottom: 16px; }
+        .factura-codigo strong { font-size: 16px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #999; padding: 8px 10px; font-size: 14px; text-align: left; }
+        th { background: #f0f0f0; }
+        .factura-datos { margin-bottom: 18px; font-size: 14px; }
+        .factura-datos div { margin-bottom: 4px; }
+        .factura-footer { margin-top: 30px; font-size: 12px; color: #666; text-align: center; }
+        .btn-imprimir { display: block; margin: 0 auto 20px; padding: 8px 20px; }
+        @media print {
+            .btn-imprimir { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <button class="btn-imprimir" onclick="window.print()">🖨️ Imprimir</button>
+
+    <div class="factura-header">
+        <h1>{{ tienda.nombre|default:"SGIV" }}</h1>
+        {% if tienda.direccion %}<p>{{ tienda.direccion }}</p>{% endif %}
+        {% if tienda.telefono %}<p>Tel: {{ tienda.telefono }}</p>{% endif %}
+    </div>
+
+    <div class="factura-codigo">
+        Código de factura: <strong>{{ pedido.codigo_factura|default:"-" }}</strong>
+    </div>
+
+    <div class="factura-datos">
+        <div><strong>Proveedor:</strong> {{ pedido.proveedor.nombre }}</div>
+        {% if pedido.proveedor.telefono %}<div><strong>Teléfono proveedor:</strong> {{ pedido.proveedor.telefono }}</div>{% endif %}
+        <div><strong>Fecha de pedido:</strong> {{ pedido.fecha_pedido|date:"d/m/Y H:i" }}</div>
+        <div><strong>Estado:</strong> {{ pedido.get_estado_display }}</div>
+        {% if pedido.fecha_recepcion %}<div><strong>Fecha de recepción:</strong> {{ pedido.fecha_recepcion|date:"d/m/Y" }}</div>{% endif %}
+        {% if pedido.fecha_vencimiento %}<div><strong>Fecha de vencimiento:</strong> {{ pedido.fecha_vencimiento|date:"d/m/Y" }}</div>{% endif %}
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Producto</th>
+                <th>Cantidad</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{{ pedido.producto.nombre }}</td>
+                <td>{{ pedido.cantidad }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    {% if pedido.notas %}
+    <div class="factura-datos" style="margin-top: 16px;">
+        <strong>Notas:</strong> {{ pedido.notas }}
+    </div>
+    {% endif %}
+
+    <div class="factura-footer">
+        {{ tienda.mensaje_cabecera }}
+    </div>
+</body>
+</html>

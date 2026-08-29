@@ -1,0 +1,152 @@
+{% extends 'inventario/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="mb-4">📚 Guía de Uso - Reportes de Ventas</h1>
+
+    <div class="row">
+        <!-- Pestaña 1 -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5>📋 Pestaña: Reporte General</h5>
+                </div>
+                <div class="card-body">
+                    <h6 class="card-subtitle mb-2 text-muted">Búsqueda y Filtrado:</h6>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <strong>🔍 Campo de búsqueda:</strong> Escribe el número de venta, nombre de producto o monto para buscar
+                            <br><small class="text-muted">Ejemplo: "107", "Pan", "$500"</small>
+                        </li>
+                        <li class="list-group-item">
+                            <strong>📅 Filtro por fecha:</strong> Selecciona un día específico
+                        </li>
+                        <li class="list-group-item">
+                            <strong>📅 Filtro por mes:</strong> Selecciona un mes completo
+                        </li>
+                        <li class="list-group-item">
+                            <strong>🎯 Contadores dinámicos:</strong> Se actualizan con tu búsqueda
+                            <br><small class="text-muted">Muestra: Total de ventas encontradas + Ingreso total</small>
+                        </li>
+                    </ul>
+
+                    <h6 class="card-subtitle mb-2 text-muted mt-3">Tabla de Ventas:</h6>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <strong>⬍ Ordenar columnas:</strong> Click en encabezados de columnas
+                            <br><small class="text-muted">Soporta: Venta, Fecha/Hora, Items, Total</small>
+                        </li>
+                        <li class="list-group-item">
+                            <strong>📦 Columna Productos:</strong> Lista cada producto vendido con su cantidad y subtotal
+                        </li>
+                    </ul>
+
+                    <h6 class="card-subtitle mb-2 text-muted mt-3">Acciones:</h6>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <strong>🖨️ Imprimir:</strong> Click en "Imprimir Reporte"
+                            <br><small class="text-muted">Formato: Térmico 80mm</small>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña 2 -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5>🍞 Pestaña: Reporte de Panes</h5>
+                </div>
+                <div class="card-body">
+                    <h6 class="card-subtitle mb-2 text-muted">Alerta de Cantidades Bajas:</h6>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <strong>⚠️ Panes con Cantidades Bajas:</strong> Lista los panes cuyo stock está en o por debajo del mínimo
+                        </li>
+                        <li class="list-group-item">
+                            <strong>❌ Cerrar:</strong> Oculta la alerta sin afectar los datos
+                        </li>
+                    </ul>
+
+                    <h6 class="card-subtitle mb-2 text-muted mt-3">Tabla de Ventas de Panes:</h6>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <strong>🛍️ Ventas (24h):</strong> Muestra las ventas de pan de las últimas 24 horas
+                        </li>
+                        <li class="list-group-item">
+                            <strong>⬍ Ordenar tablas:</strong> Click en encabezados de columnas
+                            <br><small class="text-muted">Soporta: Hora, Pan, Cantidad, Precio, Subtotal</small>
+                        </li>
+                    </ul>
+                    <small class="text-muted mt-2 d-block">💡 El inventario completo de panes y las tarjetas de estadísticas (Cantidades Totales, Cantidades Bajas, Vendidos Hoy, Ingresos Hoy) ahora se encuentran en la página <a href="{% url 'lista_productos' %}">Inventario</a>.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de Referencia -->
+    <div class="card mt-4">
+        <div class="card-header bg-info text-white">
+            <h5>📖 Referencia Rápida</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Función</th>
+                            <th>Acción</th>
+                            <th>Resultado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Buscar</strong></td>
+                            <td>Escribe en campo de búsqueda (solo Reporte General)</td>
+                            <td>Filtra registros en tiempo real</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Ordenar</strong></td>
+                            <td>Click en encabezado de columna</td>
+                            <td>Alterna ASC/DESC</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Cambiar Pestaña</strong></td>
+                            <td>Click en tab</td>
+                            <td>Limpia búsquedas automáticamente</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Imprimir</strong></td>
+                            <td>Click en "Imprimir Reporte"</td>
+                            <td>Abre diálogo de impresora (Ctrl+P)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Cerrar Alerta</strong></td>
+                            <td>Click en "Cerrar" (Reporte de Panes)</td>
+                            <td>Oculta alerta de cantidades bajas</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <a href="{% url 'reporte_ventas' %}" class="btn btn-primary mt-4">
+        ← Volver a Reportes
+    </a>
+</div>
+
+<style>
+    .list-group-flush .list-group-item {
+        border-left: 4px solid transparent;
+    }
+    .list-group-flush .list-group-item:first-child {
+        border-left-color: #007bff;
+    }
+    .card-body ul.list-group-flush li:nth-child(even) {
+        background-color: #f8f9fa;
+    }
+</style>
+{% endblock %}

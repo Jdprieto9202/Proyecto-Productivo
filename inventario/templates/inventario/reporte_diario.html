@@ -360,48 +360,27 @@ main, .container-main, div[role="main"] {
 
     // Control del Modal de Confirmación para Eliminar Venta
     document.addEventListener('DOMContentLoaded', function() {
-        let formularioAEliminar = null;
-
         document.addEventListener('submit', function(e) {
             const form = e.target;
             if (form.classList.contains('form-eliminar-venta')) {
                 e.preventDefault();
-                formularioAEliminar = form;
-
                 const mensaje = form.getAttribute('data-mensaje') || '¿Deseas eliminar este registro?';
                 
-                const titleEl = document.getElementById('appConfirmTitle');
-                const msgEl = document.getElementById('appConfirmMessage');
-                const btnOk = document.getElementById('appConfirmOk');
-
-                if (titleEl) titleEl.textContent = 'Confirmar eliminación';
-                if (msgEl) msgEl.textContent = mensaje;
-
-                if (btnOk) {
-                    btnOk.className = 'btn btn-danger btn-sm';
-                    btnOk.textContent = 'Sí, eliminar';
-                }
-
-                if (typeof $ !== 'undefined' && $('#appConfirmModal').modal) {
-                    $('#appConfirmModal').modal('show');
-                } else if (typeof bootstrap !== 'undefined') {
-                    const modal = new bootstrap.Modal(document.getElementById('appConfirmModal'));
-                    modal.show();
+                if (typeof window.showConfirm === 'function') {
+                    window.showConfirm(mensaje, 'Confirmar eliminación', 'Sí, eliminar', 'btn-danger').then(ok => {
+                        if (ok) {
+                            form.classList.remove('form-eliminar-venta');
+                            HTMLFormElement.prototype.submit.call(form);
+                        }
+                    });
+                } else {
+                    if (confirm(mensaje)) {
+                        form.classList.remove('form-eliminar-venta');
+                        form.submit();
+                    }
                 }
             }
         });
-
-        const btnOk = document.getElementById('appConfirmOk');
-        if (btnOk) {
-            btnOk.addEventListener('click', function() {
-                if (formularioAEliminar) {
-                    // Remover clase para evitar re-interceptar el evento submit
-                    formularioAEliminar.classList.remove('form-eliminar-venta');
-                    // Envío nativo del formulario preservando el token CSRF
-                    HTMLFormElement.prototype.submit.call(formularioAEliminar);
-                }
-            });
-        }
     });
 </script>
 {% endblock %}

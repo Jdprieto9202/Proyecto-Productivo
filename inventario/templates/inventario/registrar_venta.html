@@ -1,38 +1,128 @@
 {% extends 'inventario/base.html' %}
 
 {% block content %}
+<style>
+    /* Garantiza que el botón eliminar siempre muestre la X */
+    #detalle-venta .btn-danger.btn-sm {
+        min-width: 32px;
+        min-height: 30px;
+        font-size: 0.85rem;
+        font-weight: bold;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        overflow: visible;
+    }
+
+    /* Edición de precio de los panes frecuentes */
+    .pan-card {
+        position: relative;
+    }
+
+    .btn-editar-pan {
+        position: absolute;
+        top: 6px;
+        right: 22px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #fff;
+        border: 1px solid #e0a800;
+        color: #b8860b;
+        font-size: 0.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        padding: 0;
+        z-index: 2;
+        transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-editar-pan:hover {
+        background: #fff3cd;
+        transform: scale(1.08);
+    }
+</style>
+
 <div class="container mt-4">
     <div class="card shadow border-primary">
         <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
             <h4><i class="bi bi-upc-scan"></i> SGIV </h4>
-            <span id="reloj" class="badge bg-light text-dark"></span>
+            <div class="d-flex align-items-center">
+                <a href="{% url 'guia_venta' %}" class="btn btn-info btn-sm mr-2" target="_blank">
+                    ℹ️ Ayuda
+                </a>
+                <span id="reloj" class="badge bg-light text-dark"></span>
+            </div>
         </div>
         <div class="card-body">
             <div id="mensaje-venta" class="alert d-none" role="alert"></div>
             <form id="venta-form">
                 {% csrf_token %}
+                <label for="lector" class="sr-only">Escáner de código de barras</label>
                 <div class="input-group mb-4 w-50">
-                    <span class="input-group-text bg-warning"><i class="bi bi-search"></i></span>
+                    <span class="input-group-text bg-warning" aria-hidden="true"><i class="bi bi-search"></i></span>
                     <input type="text" id="lector" class="form-control" placeholder="Escanee Código de Barras" autofocus>
                 </div>
             </form>
 
+            <!-- Panel: Confirmar producto antes de agregarlo a la venta -->
+            <div id="modal-confirmar-producto" class="card border-success shadow-sm mb-4" style="display:none;">
+                <div class="card-header bg-success text-white d-flex align-items-center gap-2">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <strong>Confirmar producto</strong>
+                </div>
+                <div class="card-body">
+                    <p class="mb-1 text-muted small">Producto</p>
+                    <h5 id="modal-confirmar-nombre" class="mb-3"></h5>
+                    <div class="row g-3">
+                        <div class="col-md-3 col-6">
+                            <label class="form-label small fw-bold">Precio</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="text" id="modal-confirmar-precio" class="form-control" readonly>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <label class="form-label small fw-bold">Cantidad</label>
+                            <input type="number" id="modal-confirmar-cantidad" class="form-control" min="1" value="1">
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <p class="mb-0 small text-muted">Stock disponible: <span id="modal-confirmar-stock"></span></p>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 justify-content-end mt-3">
+                        <button type="button" id="modal-confirmar-cancelar" class="btn btn-outline-secondary">Cancelar</button>
+                        <button type="button" id="modal-confirmar-agregar" class="btn btn-success">
+                            <i class="bi bi-cart-plus"></i> Agregar a la venta
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Búsqueda manual por ID o Producto Manual -->
             <div class="card mb-4 border-info">
                 <div class="card-header bg-light">
-                    <strong>🔍 Agregar Producto (ID, Código o Manual)</strong>
+                    <strong>🔍 Agregar Producto (ID, Código o Nombre)</strong>
                 </div>
                 <div class="card-body">
                     <div class="row g-2 align-items-end">
                         <div class="col-md-5">
-                            <label for="producto-identificador" class="form-label small">Producto (ID de Producto, Código de Barras o Nombre)</label>
-                            <input type="text" id="producto-identificador" class="form-control" placeholder="Ingrese el identificador del producto">
+                            <label for="producto-identificador" class="form-label small">Producto (ID, Código de Barras o Nombre)</label>
+                            <div class="input-group">
+                                <input type="text" id="producto-identificador" class="form-control" placeholder="Ingrese nombre, ID o código de barras">
+                                <button type="button" id="btn-buscar-lupa" class="btn btn-primary" title="Buscar producto">
+                                    🔍 Buscar
+                                </button>
+                            </div>
                         </div>
                         <div class="col-md-3">
                             <label for="producto-precio" class="form-label small">Precio ($)</label>
                             <div class="input-group">
                                 <span class="input-group-text">$</span>
-                                <input type="number" id="producto-precio" class="form-control" placeholder="0.00" step="0.01" min="0" inputmode="decimal">
+                                <input type="text" id="producto-precio" class="form-control" placeholder="0" inputmode="decimal" autocomplete="off">
                             </div>
                         </div>
                         <div class="col-md-2">
@@ -43,46 +133,125 @@
                             <button type="button" id="btn-agregar-producto" class="btn btn-info w-100">Agregar</button>
                         </div>
                     </div>
-                    <small class="text-muted d-block mt-2">Ingrese el ID del producto, código de barras o nombre para buscar automáticamente. Si no existe, complete el precio para agregarlo manualmente.</small>
+                    <small class="text-muted d-block mt-2">Escriba el nombre del producto y presione <strong>🔍 Buscar</strong>. Si existe, se cargan el precio y la cantidad automáticamente.</small>
                 </div>
             </div>
 
+            <!-- Modal: Producto no encontrado → Crear -->
+            <div id="modal-crear-producto" style="display:none; position:fixed; inset:0; z-index:3000;">
+                <div style="position:absolute; inset:0; background:rgba(0,0,0,0.5);"></div>
+                <div style="position:relative; width:420px; margin:8% auto; background:#fff; border-radius:10px; box-shadow:0 8px 32px rgba(0,0,0,0.25); overflow:hidden;">
+                    <div style="background:#dc3545; color:#fff; padding:16px 20px; display:flex; align-items:center; gap:10px;">
+                        <i class="bi bi-exclamation-triangle-fill" style="font-size:1.4rem;"></i>
+                        <strong style="font-size:1.1rem;">Producto no encontrado</strong>
+                    </div>
+                    <div style="padding:20px;">
+                        <p class="mb-3">El producto <strong id="modal-nombre-producto"></strong> no existe en la base de datos. ¿Desea crearlo?</p>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Precio <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" id="modal-precio" class="form-control" placeholder="0.00" step="0.01" min="0.01" required>
+                            </div>
+                            <div id="modal-precio-error" class="text-danger small d-none">El precio es obligatorio y debe ser mayor a 0.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Cantidad inicial en inventario <span class="text-danger">*</span></label>
+                            <input type="number" id="modal-stock" class="form-control" placeholder="0" min="0" value="0" required>
+                            <div id="modal-stock-error" class="text-danger small d-none">La cantidad es obligatoria.</div>
+                        </div>
+                        <div class="d-flex gap-2 justify-content-end mt-3">
+                            <button type="button" id="modal-cancelar" class="btn btn-outline-secondary">Cancelar</button>
+                            <button type="button" id="modal-crear-btn" class="btn btn-success">
+                                <i class="bi bi-plus-circle"></i> Crear producto
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal: Múltiples resultados → Elegir -->
+            <div id="modal-multiples" style="display:none; position:fixed; inset:0; z-index:3000;">
+                <div style="position:absolute; inset:0; background:rgba(0,0,0,0.5);"></div>
+                <div style="position:relative; width:480px; margin:6% auto; background:#fff; border-radius:10px; box-shadow:0 8px 32px rgba(0,0,0,0.25); overflow:hidden;">
+                    <div style="background:#0d6efd; color:#fff; padding:16px 20px;">
+                        <strong>Seleccione el producto</strong>
+                    </div>
+                    <div style="padding:16px; max-height:340px; overflow-y:auto;" id="modal-multiples-lista"></div>
+                    <div style="padding:12px 16px; border-top:1px solid #eee; text-align:right;">
+                        <button type="button" id="modal-multiples-cancelar" class="btn btn-outline-secondary btn-sm">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+
+<!-- Sección de Botones Rápidos de Panes -->
+    <div class="card mb-4 border-warning shadow-sm">
+        <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center py-2">
+        <strong class="mb-0"><i class="bi bi-grid-3x3-gap-fill"></i> Panes Disponibles (Base de Datos)</strong>
+        <span class="badge bg-dark">{{ panes_bd|length }} tipos</span>
+        </div>
+        <div class="card-body p-3">
+            {% if panes_bd %}
+            <div class="row" style="row-gap: 16px;">
+                {% for pan in panes_bd %}
+                <div class="col-6 col-sm-4 col-md-3 mb-3 pan-card">
+                    <button type="button" class="btn btn-outline-dark w-100 py-3 btn-pan" data-id="{{ pan.id }}" data-nombre="{{ pan.nombre }}" data-precio="{{ pan.precio }}">
+                        🍞 {{ pan.nombre }}<br>
+                        <small class="fw-bold text-success precio-pan-label">${{ pan.precio|floatformat:0 }}</small><br>
+                        <small class="text-muted">Stock: {{ pan.stock }}</small>
+                    </button>
+                    <button type="button" class="btn-editar-pan" title="Editar precio" aria-label="Editar precio de {{ pan.nombre }}"><i class="bi bi-pencil-fill" aria-hidden="true"></i></button>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="alert alert-info mb-0">
+                No hay panes registrados en la base de datos. <a href="/admin/inventario/producto/" class="alert-link">Crear panes en el panel admin</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Modal: Editar precio de pan frecuente -->
+    <div id="modal-editar-precio-pan" style="display:none; position:fixed; inset:0; z-index:3000;">
+        <div style="position:absolute; inset:0; background:rgba(0,0,0,0.5);"></div>
+        <div style="position:relative; width:360px; margin:12% auto; background:#fff; border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.25); overflow:hidden;">
+            <div style="background:#28a745; color:#fff; padding:14px 18px; display:flex; align-items:center; gap:10px;">
+                <i class="bi bi-pencil-fill"></i>
+                <strong id="modal-editar-precio-titulo">Editar precio</strong>
+            </div>
+            <div style="padding:20px;">
+                <label class="form-label small fw-bold">Nuevo precio <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <span class="input-group-text">$</span>
+                    <input type="number" id="modal-editar-precio-input" class="form-control" step="0.01" min="0.01">
+                </div>
+                <div id="modal-editar-precio-error" class="text-danger small d-none mt-1">Ingresa un precio válido mayor a 0.</div>
+                <div class="d-flex gap-2 justify-content-end mt-3">
+                    <button type="button" id="modal-editar-precio-cancelar" class="btn btn-outline-secondary btn-sm">Cancelar</button>
+                    <button type="button" id="modal-editar-precio-guardar" class="btn btn-success btn-sm">
+                        <i class="bi bi-check-lg"></i> Guardar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
             <table class="table table-striped table-hover">
+                <caption class="sr-only">Detalle de productos agregados a la venta actual</caption>
                 <thead class="table-dark">
                     <tr>
-                        <th>Producto</th>
-                        <th width="120">Cant.</th>
-                        <th>Precio</th>
-                        <th>Subtotal</th>
-                        <th>Acción</th>
+                        <th scope="col">Producto</th>
+                        <th scope="col" width="120">Cant.</th>
+                        <th scope="col">Precio</th>
+                        <th scope="col">Subtotal</th>
+                        <th scope="col">Acción</th>
                     </tr>
                 </thead>
                 <tbody id="detalle-venta"></tbody>
             </table>
 
-            <div class="card mb-3" style="max-width: 360px; margin: 0 auto;">
-                <div class="card-header bg-light py-2 px-3">
-                    <strong class="small">Teclado numérico<imprimirIframe/strong>
-                </div>
-                <div class="card-body py-3 px-3">
-                    <div class="row g-1 justify-content-center" id="teclado-numerico">
-                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">1</button></div>
-                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">2</button></div>
-                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">3</button></div>
-                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">4</button></div>
-                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">5</button></div>
-                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">6</button></div>
-                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">7</button></div>
-                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">8</button></div>
-                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">9</button></div>
-                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm" id="tecla-decimal">.</button></div>
-                        <div class="col-3"><button type="button" class="btn btn-outline-secondary w-100 btn-sm numerico">0</button></div>
-                        <div class="col-3"><button type="button" class="btn btn-danger w-100 btn-sm" id="tecla-clear">C</button></div>
-                        <div class="col-3"><button type="button" class="btn btn-warning w-100 btn-sm" id="tecla-backspace">←</button></div>
-                    </div>
-                    <small class="text-muted d-block text-center mt-2">Use el teclado para ingresar la cantidad o el precio.</small>
-                </div>
-            </div>
+
 
             <div class="row mt-4 align-items-center">
                 <div class="col-md-6">
@@ -101,6 +270,16 @@
 <!-- Ticket impreso se genera dinámicamente (no HTML estático en la página) -->
 
 <script>
+
+// Formatea un número como precio colombiano: punto de miles, sin decimales.
+function formatearCOP(valor) {
+    return Math.round(parseFloat(valor) || 0).toLocaleString('es-CO');
+}
+
+// Quita los puntos de miles de un texto para recuperar el número puro.
+function limpiarPrecio(valor) {
+    return String(valor || '').replace(/\./g, '').replace(/[^0-9]/g, '');
+}
 
 // Modal for selecting lot when multiple matches exist
 const selectLotModalHtml = `
@@ -166,7 +345,8 @@ function showLotChooser(matches, onSelect) {
     const inputLector = document.getElementById('lector');
     const tablaVentas = document.getElementById('detalle-venta');
     const granTotalDisplay = document.getElementById('gran-total');
-    const tecladoNumerico = document.getElementById('teclado-numerico');
+
+
 
     let totalGeneral = 0;
     let inputActivo = null;
@@ -187,10 +367,27 @@ function showLotChooser(matches, onSelect) {
     tablaVentas.addEventListener('input', function(e) {
         if (e.target.matches('.cantidad-producto')) {
             const fila = e.target.closest('tr');
-            if (parseInt(e.target.value, 10) < 1 || e.target.value === '') {
-                e.target.value = 1;
+            let val = parseInt(e.target.value, 10);
+            if (e.target.value !== '' && val < 0) {
+                val = 0;
+                e.target.value = 0;
+            }
+            const stockFila = fila.dataset.stock;
+            if (stockFila !== '' && stockFila !== undefined && !isNaN(val) && val > parseInt(stockFila, 10)) {
+                val = parseInt(stockFila, 10);
+                e.target.value = val;
+                const nombreProducto = fila.children[0] ? fila.children[0].innerText.trim() : 'este producto';
+                mostrarMensaje(`No hay suficientes unidades disponibles de ${nombreProducto}. Stock máximo: ${stockFila}.`, 'warning');
             }
             e.target.dataset.pristine = 'false';
+            // Resaltar o atenuar fila segun cantidad
+            if (val > 0) {
+                fila.style.opacity = '1';
+                fila.style.fontWeight = 'bold';
+            } else {
+                fila.style.opacity = '0.55';
+                fila.style.fontWeight = '';
+            }
             actualizarFilaSubtotal(fila);
             actualizarTotal();
         }
@@ -228,56 +425,59 @@ function showLotChooser(matches, onSelect) {
         }
     });
 
-    tecladoNumerico.addEventListener('click', function(e) {
-        if (!inputActivo) return;
-        if (e.target.matches('.numerico')) {
-            const numero = e.target.innerText;
-            if (inputActivo.dataset.pristine === 'true' || inputActivo.value === '0' || inputActivo.value === '') {
-                inputActivo.value = numero;
-            } else {
-                inputActivo.value = inputActivo.value + numero;
-            }
-            inputActivo.dataset.pristine = 'false';
-            const fila = inputActivo.closest('tr');
-            if (fila) {
-                actualizarFilaSubtotal(fila);
-                actualizarTotal();
-            }
-            inputActivo.focus();
+
+
+    // --- Modal de confirmación antes de agregar un producto escaneado ---
+    const modalConfirmarProducto = document.getElementById('modal-confirmar-producto');
+    const modalConfirmarNombre = document.getElementById('modal-confirmar-nombre');
+    const modalConfirmarPrecio = document.getElementById('modal-confirmar-precio');
+    const modalConfirmarCantidad = document.getElementById('modal-confirmar-cantidad');
+    const modalConfirmarStock = document.getElementById('modal-confirmar-stock');
+    let productoPendienteConfirmar = null;
+
+    function abrirConfirmarProducto(producto) {
+        productoPendienteConfirmar = producto;
+        modalConfirmarNombre.textContent = producto.nombre;
+        modalConfirmarPrecio.value = formatearCOP(producto.precio);
+        modalConfirmarCantidad.value = 1;
+        modalConfirmarCantidad.max = producto.stock ?? '';
+        modalConfirmarStock.textContent = producto.stock ?? 'N/D';
+        modalConfirmarProducto.style.display = 'block';
+        modalConfirmarProducto.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        modalConfirmarCantidad.focus();
+        modalConfirmarCantidad.select();
+    }
+
+    function cerrarConfirmarProducto() {
+        modalConfirmarProducto.style.display = 'none';
+        productoPendienteConfirmar = null;
+    }
+
+    document.getElementById('modal-confirmar-cancelar').addEventListener('click', function () {
+        cerrarConfirmarProducto();
+        inputLector.focus();
+    });
+
+    document.getElementById('modal-confirmar-agregar').addEventListener('click', function () {
+        if (!productoPendienteConfirmar) return;
+        let cantidad = parseInt(modalConfirmarCantidad.value, 10) || 1;
+        const stockDisponible = productoPendienteConfirmar.stock ?? 0;
+        if (cantidad > stockDisponible) {
+            cantidad = stockDisponible;
+            modalConfirmarCantidad.value = cantidad;
+            mostrarMensaje(`No hay suficientes unidades disponibles de ${productoPendienteConfirmar.nombre}. Stock máximo: ${stockDisponible}.`, 'warning');
+            return;
         }
-        if (e.target.id === 'tecla-decimal') {
-            if (!inputActivo.value.includes('.')) {
-                if (inputActivo.value === '' || inputActivo.dataset.pristine === 'true') {
-                    inputActivo.value = '0.';
-                } else {
-                    inputActivo.value = inputActivo.value + '.';
-                }
-                inputActivo.dataset.pristine = 'false';
-            }
-            inputActivo.focus();
-        }
-        if (e.target.id === 'tecla-clear') {
-            inputActivo.value = '0';
-            const fila = inputActivo.closest('tr');
-            if (fila) {
-                actualizarFilaSubtotal(fila);
-                actualizarTotal();
-            }
-            inputActivo.focus();
-        }
-        if (e.target.id === 'tecla-backspace') {
-            let value = inputActivo.value.toString();
-            value = value.slice(0, -1) || '0';
-            if (value === '.' || value === '-0' || value === '-0.') {
-                value = '0';
-            }
-            inputActivo.value = value;
-            const fila = inputActivo.closest('tr');
-            if (fila) {
-                actualizarFilaSubtotal(fila);
-                actualizarTotal();
-            }
-            inputActivo.focus();
+        agregarFila(productoPendienteConfirmar, cantidad);
+        actualizarTotal();
+        cerrarConfirmarProducto();
+        inputLector.focus();
+    });
+
+    modalConfirmarCantidad.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('modal-confirmar-agregar').click();
         }
     });
 
@@ -296,14 +496,12 @@ function showLotChooser(matches, onSelect) {
                     if (data.matches && Array.isArray(data.matches) && data.matches.length > 1) {
                         // Mostrar selector de lotes
                         showLotChooser(data.matches, (selected) => {
-                            agregarFila(selected);
-                            actualizarTotal();
+                            abrirConfirmarProducto(selected);
                         });
                     } else {
                         // Soporta ambos formatos: objeto directo o objeto con single result
                         const prod = data.matches && data.matches.length === 1 ? data.matches[0] : data;
-                        agregarFila(prod);
-                        actualizarTotal();
+                        abrirConfirmarProducto(prod);
                     }
                     inputLector.value = "";
                 })
@@ -343,6 +541,12 @@ function showLotChooser(matches, onSelect) {
         inputActivo.dataset.pristine = (inputActivo.value === '' || inputActivo.value === '0') ? 'true' : 'false';
     });
 
+    // Reformatea con punto de miles mientras el usuario escribe el precio manual
+    productoPrecio.addEventListener('input', function() {
+        const digitos = limpiarPrecio(productoPrecio.value);
+        productoPrecio.value = digitos ? Number(digitos).toLocaleString('es-CO') : '';
+    });
+
     productoCantidad.addEventListener('focusin', function() {
         inputActivo = productoCantidad;
         inputActivo.dataset.pristine = (inputActivo.value === '' || inputActivo.value === '0' || inputActivo.value === '1') ? 'true' : 'false';
@@ -355,7 +559,7 @@ function showLotChooser(matches, onSelect) {
 
     function procesarProducto() {
         const identificador = productoIdentificador.value.trim();
-        const precioManual = parseFloat(productoPrecio.value);
+        const precioManual = parseFloat(limpiarPrecio(productoPrecio.value));
         const cantidadManual = parseInt(productoCantidad.value, 10) || 1;
 
         if (identificador === "") {
@@ -402,47 +606,178 @@ function showLotChooser(matches, onSelect) {
                 productoIdentificador.focus();
             })
             .catch(() => {
-                // Si no existe en BD, intenta agregarlo como manual
-                if (isNaN(precioManual) || precioManual <= 0) {
-                    mostrarMensaje('Producto no encontrado. Para agregarlo manualmente, ingrese un precio válido.', 'warning');
-                    return;
-                }
-
-                // Agregar como producto manual
-                fetch('/venta/agregar-manual/', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                    },
-                    body: JSON.stringify({
-                        nombre: identificador,
-                        precio: precioManual
-                    })
-                })
-                .then(response => response.json())
-                .then(data => {
-                        if (data.success) {
-                        agregarFila(data.producto, cantidadManual);
-                        actualizarTotal();
-                        productoIdentificador.value = "";
-                        productoPrecio.value = "";
-                        productoCantidad.value = 1;
-                        productoIdentificador.focus();
-                    } else {
-                        mostrarMensaje('No se pudo agregar el producto: ' + (data.message || 'Error desconocido'), 'danger');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    mostrarMensaje('No se pudo agregar el producto. Intente nuevamente.', 'danger');
-                });
+                mostrarMensaje('Producto no encontrado. Use el botón 🔍 para buscarlo o crearlo.', 'warning');
             });
     }
 
+    // ─── LUPA: Buscar producto por nombre y manejar resultado ───────────────────
+
+    const btnBuscarLupa = document.getElementById('btn-buscar-lupa');
+    const modalCrear    = document.getElementById('modal-crear-producto');
+    const modalMultiples = document.getElementById('modal-multiples');
+    const modalMultiplesLista = document.getElementById('modal-multiples-lista');
+
+    // Cerrar modales
+    document.getElementById('modal-cancelar').addEventListener('click', () => {
+        modalCrear.style.display = 'none';
+    });
+    document.getElementById('modal-multiples-cancelar').addEventListener('click', () => {
+        modalMultiples.style.display = 'none';
+    });
+    // Cerrar al click en el fondo oscuro
+    modalCrear.addEventListener('click', function(e) {
+        if (e.target === this || e.target === this.firstElementChild) modalCrear.style.display = 'none';
+    });
+    modalMultiples.addEventListener('click', function(e) {
+        if (e.target === this || e.target === this.firstElementChild) modalMultiples.style.display = 'none';
+    });
+
+    function ejecutarBusquedaLupa() {
+        const nombre = productoIdentificador.value.trim();
+        if (!nombre) {
+            mostrarMensaje('Ingrese un nombre, ID o código de barras para buscar.', 'warning');
+            return;
+        }
+
+        // Mostrar estado de carga en el botón
+        btnBuscarLupa.disabled = true;
+        btnBuscarLupa.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        fetch(`/venta/buscar-nombre/?nombre=${encodeURIComponent(nombre)}`)
+            .then(r => r.json())
+            .then(data => {
+                btnBuscarLupa.disabled = false;
+                btnBuscarLupa.innerHTML = '<i class="bi bi-search"></i>';
+
+                if (data.success && data.productos && data.productos.length > 0) {
+                    if (data.productos.length === 1) {
+                        // Un solo resultado: cargar automáticamente precio y cantidad
+                        const p = data.productos[0];
+                        productoPrecio.value = formatearCOP(p.precio);
+                        productoCantidad.value = 1;
+                        productoIdentificador.value = p.nombre;
+                        mostrarMensaje(`✅ Producto encontrado: <strong>${p.nombre}</strong> — Precio cargado. Ajuste la cantidad y presione Agregar.`, 'success');
+                    } else {
+                        // Múltiples resultados: mostrar modal de selección
+                        modalMultiplesLista.innerHTML = '';
+                        data.productos.forEach(p => {
+                            const div = document.createElement('div');
+                            div.className = 'p-2 border rounded mb-2 d-flex justify-content-between align-items-center';
+                            div.innerHTML = `
+                                <div>
+                                    <strong>${p.nombre}</strong>
+                                    <div class="small text-muted">Precio: $${formatearCOP(p.precio)} · Stock: ${p.stock}</div>
+                                </div>
+                                <button class="btn btn-primary btn-sm">Seleccionar</button>`;
+                            div.querySelector('button').addEventListener('click', () => {
+                                productoPrecio.value = formatearCOP(p.precio);
+                                productoCantidad.value = 1;
+                                productoIdentificador.value = p.nombre;
+                                modalMultiples.style.display = 'none';
+                                mostrarMensaje(`✅ Producto seleccionado: <strong>${p.nombre}</strong>. Ajuste la cantidad y presione Agregar.`, 'success');
+                            });
+                            modalMultiplesLista.appendChild(div);
+                        });
+                        modalMultiples.style.display = 'block';
+                    }
+                } else {
+                    // Producto no encontrado → abrir modal de creación
+                    document.getElementById('modal-nombre-producto').textContent = `"${nombre}"`;
+                    document.getElementById('modal-precio').value = '';
+                    document.getElementById('modal-stock').value = '0';
+                    document.getElementById('modal-precio-error').classList.add('d-none');
+                    document.getElementById('modal-stock-error').classList.add('d-none');
+                    modalCrear.style.display = 'block';
+                    setTimeout(() => document.getElementById('modal-precio').focus(), 100);
+                }
+            })
+            .catch(() => {
+                btnBuscarLupa.disabled = false;
+                btnBuscarLupa.innerHTML = '<i class="bi bi-search"></i>';
+                // Si el fetch falla (404 u otro error), el producto no existe
+                document.getElementById('modal-nombre-producto').textContent = `"${nombre}"`;
+                document.getElementById('modal-precio').value = '';
+                document.getElementById('modal-stock').value = '0';
+                document.getElementById('modal-precio-error').classList.add('d-none');
+                document.getElementById('modal-stock-error').classList.add('d-none');
+                modalCrear.style.display = 'block';
+                setTimeout(() => document.getElementById('modal-precio').focus(), 100);
+            });
+    }
+
+    // Evento click del botón lupa
+    btnBuscarLupa.addEventListener('click', ejecutarBusquedaLupa);
+
+    // También buscar al presionar Enter en el campo identificador
+    productoIdentificador.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            ejecutarBusquedaLupa();
+        }
+    });
+
+    // ─── Modal crear producto: botón Crear ──────────────────────────────────────
+    document.getElementById('modal-crear-btn').addEventListener('click', function() {
+        const nombre = productoIdentificador.value.trim();
+        const precio = parseFloat(document.getElementById('modal-precio').value);
+        const stock  = parseInt(document.getElementById('modal-stock').value, 10);
+
+        let valido = true;
+        if (isNaN(precio) || precio <= 0) {
+            document.getElementById('modal-precio-error').classList.remove('d-none');
+            valido = false;
+        } else {
+            document.getElementById('modal-precio-error').classList.add('d-none');
+        }
+        if (isNaN(stock) || stock < 0) {
+            document.getElementById('modal-stock-error').classList.remove('d-none');
+            valido = false;
+        } else {
+            document.getElementById('modal-stock-error').classList.add('d-none');
+        }
+        if (!valido) return;
+
+        const btn = this;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Creando...';
+
+        fetch('/venta/crear-rapido/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            },
+            body: JSON.stringify({ nombre, precio, stock }),
+        })
+        .then(r => r.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-plus-circle"></i> Crear producto';
+            if (data.success) {
+                modalCrear.style.display = 'none';
+                // Cargar precio y cantidad en los campos principales
+                productoPrecio.value = formatearCOP(data.producto.precio);
+                productoCantidad.value = 1;
+                productoIdentificador.value = data.producto.nombre;
+                const msg = data.producto.existia
+                    ? `ℹ️ El producto ya existía: <strong>${data.producto.nombre}</strong>. Precio cargado.`
+                    : `✅ Producto creado: <strong>${data.producto.nombre}</strong>. Precio cargado. Presione Agregar para añadir a la venta.`;
+                mostrarMensaje(msg, data.producto.existia ? 'info' : 'success');
+            } else {
+                mostrarMensaje('Error al crear el producto: ' + (data.message || 'Error desconocido'), 'danger');
+            }
+        })
+        .catch(() => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-plus-circle"></i> Crear producto';
+            mostrarMensaje('Error de conexión al crear el producto.', 'danger');
+        });
+    });
+
     function agregarFila(producto, cantidad = 1) {
         const stockDisponible = producto.stock ?? 0;
-        if (stockDisponible <= 0 && producto.id !== 0) {
+        const esManual = producto.id === 0 || producto.id === '0';
+        if (stockDisponible <= 0 && !esManual) {
             mostrarMensaje(`No hay unidades disponibles de ${producto.nombre}.`, 'warning');
             return;
         }
@@ -452,26 +787,44 @@ function showLotChooser(matches, onSelect) {
             const cantidadInput = filaExistente.querySelector('.cantidad-producto');
             const precioInput = filaExistente.querySelector('.precio-producto');
             const cantidadActual = parseInt(cantidadInput.value, 10) || 0;
-            cantidadInput.value = cantidadActual + cantidad;
+            let cantidadFinal = cantidadActual + cantidad;
+            if (!esManual && cantidadFinal > stockDisponible) {
+                cantidadFinal = stockDisponible;
+                mostrarMensaje(`Solo hay ${stockDisponible} unidad(es) disponibles de ${producto.nombre}. Se ajustó la cantidad.`, 'warning');
+            }
+            cantidadInput.value = cantidadFinal;
             if (precioInput) {
                 precioInput.value = parseFloat(producto.precio).toFixed(2);
             }
+            // Activar fila si estaba atenuada
+            filaExistente.style.opacity = '1';
+            filaExistente.style.fontWeight = 'bold';
             actualizarFilaSubtotal(filaExistente);
             actualizarTotal();
-            mostrarMensaje(`Cantidad actualizada: ${producto.nombre}`, 'success');
+            if (cantidadFinal === cantidadActual + cantidad) {
+                mostrarMensaje(`Cantidad actualizada: ${producto.nombre}`, 'success');
+            }
             return;
         }
 
+        let cantidadFinal = cantidad;
+        if (!esManual && cantidadFinal > stockDisponible) {
+            cantidadFinal = stockDisponible;
+            mostrarMensaje(`Solo hay ${stockDisponible} unidad(es) disponibles de ${producto.nombre}. Se ajustó la cantidad.`, 'warning');
+        }
+
         const fila = `
-            <tr data-id="${producto.id}">
+            <tr data-id="${producto.id}" data-stock="${esManual ? '' : stockDisponible}" style="font-weight:bold;">
                 <td>${producto.nombre}</td>
-                <td><input type="number" min="1" value="${cantidad}" data-pristine="true" class="form-control cantidad-producto" inputmode="numeric"></td>
+                <td><input type="number" min="0" ${esManual ? '' : `max="${stockDisponible}"`} value="${cantidadFinal}" data-pristine="true" class="form-control cantidad-producto" inputmode="numeric"></td>
                 <td><input type="number" min="0" step="0.01" value="${parseFloat(producto.precio).toFixed(2)}" class="form-control precio-producto" inputmode="decimal"></td>
-                <td class="subtotal-producto">$${(parseFloat(producto.precio) * cantidad).toFixed(2)}</td>
-                <td><button type="button" class="btn btn-danger btn-sm" onclick="eliminarFila(this)">X</button></td>
+                <td class="subtotal-producto">$${formatearCOP(parseFloat(producto.precio) * cantidadFinal)}</td>
+                <td><button type="button" class="btn btn-danger btn-sm" onclick="eliminarFila(this)" aria-label="Eliminar ${producto.nombre} de la venta">X</button></td>
             </tr>`;
         tablaVentas.insertAdjacentHTML('beforeend', fila);
-        mostrarMensaje(`Producto agregado: ${producto.nombre}`, 'success');
+        if (cantidadFinal === cantidad) {
+            mostrarMensaje(`Producto agregado: ${producto.nombre}`, 'success');
+        }
     }
 
     function actualizarFilaSubtotal(fila) {
@@ -479,7 +832,7 @@ function showLotChooser(matches, onSelect) {
         const precioInput = fila.querySelector('.precio-producto');
         const precio = parseFloat(precioInput ? precioInput.value : 0);
         const cantidad = parseInt(cantidadInput.value, 10);
-        fila.querySelector('.subtotal-producto').innerText = `$${(precio * cantidad).toFixed(2)}`;
+        fila.querySelector('.subtotal-producto').innerText = `$${formatearCOP(precio * cantidad)}`;
     }
 
     function actualizarTotal() {
@@ -492,7 +845,7 @@ function showLotChooser(matches, onSelect) {
             total += cantidad * precio;
         });
         totalGeneral = total;
-        granTotalDisplay.innerText = totalGeneral.toFixed(2);
+        granTotalDisplay.innerText = formatearCOP(totalGeneral);
     }
 
     function eliminarFila(boton) {
@@ -503,20 +856,18 @@ function showLotChooser(matches, onSelect) {
     function obtenerProductosDelCarrito() {
         const productos = [];
         tablaVentas.querySelectorAll('tr').forEach(fila => {
+            // Todas las filas tienen data-id (asignado por el backend o por los botones de pan)
             const id = fila.getAttribute('data-id');
-            const nombre = fila.children[0].innerText.trim();
+            if (id === null) return; // Si no tiene data-id, la saltamos
+
+            const nombre = fila.children[0] ? fila.children[0].innerText.trim() : '';
             const cantidadInput = fila.querySelector('.cantidad-producto');
             const cantidad = cantidadInput ? parseInt(cantidadInput.value, 10) : 1;
             const precioInput = fila.querySelector('.precio-producto');
             const precio = precioInput ? parseFloat(precioInput.value) : 0;
 
-            if (id && nombre !== "" && cantidad > 0) {
-                productos.push({
-                    id,
-                    nombre,
-                    cantidad,
-                    precio
-                });
+            if (nombre !== '' && cantidad > 0) {
+                productos.push({ id, nombre, cantidad, precio });
             }
         });
         return productos;
@@ -550,12 +901,12 @@ function showLotChooser(matches, onSelect) {
         html += `<tr>
             <td>${prod.cantidad}</td>
             <td>${prod.nombre || prod.titulo}</td>
-            <td>$${(prod.precio * prod.cantidad).toFixed(2)}</td>
+            <td>$${formatearCOP(prod.precio * prod.cantidad)}</td>
         </tr>`;
     });
 
     html += `</table><hr>`;
-    html += `<p style="text-align:right;"><strong>Total Pagado: $${datosVenta.total_general}</strong></p>`;
+    html += `<p style="text-align:right;"><strong>Total Pagado: $${formatearCOP(datosVenta.total_general)}</strong></p>`;
 
     contenedor.innerHTML = html;
 
@@ -563,7 +914,7 @@ function showLotChooser(matches, onSelect) {
         ticketResumen.innerHTML = `
             <div class="ticket-line ticket-total">
                 <strong>TOTAL</strong>
-                <strong>$${totalGeneral.toFixed(2)}</strong>
+                <strong>$${formatearCOP(totalGeneral)}</strong>
             </div>`;
     }
 
@@ -593,15 +944,15 @@ function showLotChooser(matches, onSelect) {
         respuestaServidor = respuestaServidor || {};
         const fecha = new Date();
         const numeroFactura = respuestaServidor.id_venta 
-            ? `Factura #${respuestaServidor.id_venta}` 
+            ? `Factura N° ${String(respuestaServidor.id_venta).padStart(6, '0')}` 
             : `Factura #${fecha.getFullYear()}${(fecha.getMonth()+1).toString().padStart(2,'0')}${fecha.getDate().toString().padStart(2,'0')}-${fecha.getHours().toString().padStart(2,'0')}${fecha.getMinutes().toString().padStart(2,'0')}${fecha.getSeconds().toString().padStart(2,'0')}`;
 
         let detalleHtml = '';
         datosVenta.productos.forEach(item => {
-            detalleHtml += `<div style="display:flex;justify-content:space-between;margin:4px 0;font-size:12px;"><span>${item.cantidad} x ${item.nombre}</span><span>$${(item.precio * item.cantidad).toFixed(2)}</span></div>`;
+            detalleHtml += `<div style="display:flex;justify-content:space-between;margin:4px 0;font-size:12px;"><span>${item.cantidad} x ${item.nombre}</span><span>$${formatearCOP(item.precio * item.cantidad)}</span></div>`;
         });
 
-        const totalHtml = `<div style="border-top:1px dashed #000;padding-top:6px;margin-top:6px;display:flex;justify-content:space-between;font-weight:bold;"><span>TOTAL</span><span>$${totalGeneral.toFixed(2)}</span></div>`;
+        const totalHtml = `<div style="border-top:1px dashed #000;padding-top:6px;margin-top:6px;display:flex;justify-content:space-between;font-weight:bold;"><span>TOTAL</span><span>$${formatearCOP(totalGeneral)}</span></div>`;
         const cabeceraHTML = obtenerCabeceraTiendaHTML();
 
         const win = window.open('', '_blank', 'toolbar=0,location=0,menubar=0');
@@ -677,15 +1028,15 @@ function imprimirEnIframe(datosVenta, respuestaServidor) {
         respuestaServidor = respuestaServidor || {};
         const fecha = new Date();
         const numeroFactura = respuestaServidor.id_venta 
-            ? `Factura #${respuestaServidor.id_venta}` 
+            ? `Factura N° ${String(respuestaServidor.id_venta).padStart(6, '0')}` 
             : `Factura #${fecha.getFullYear()}${(fecha.getMonth()+1).toString().padStart(2,'0')}${fecha.getDate().toString().padStart(2,'0')}-${fecha.getHours().toString().padStart(2,'0')}${fecha.getMinutes().toString().padStart(2,'0')}${fecha.getSeconds().toString().padStart(2,'0')}`;
 
         let detalleHtml = '';
         datosVenta.productos.forEach(item => {
-            detalleHtml += `<div style="display:flex;justify-content:space-between;margin:4px 0;font-size:12px;"><span>${item.cantidad} x ${item.nombre}</span><span>$${(item.precio * item.cantidad).toFixed(2)}</span></div>`;
+            detalleHtml += `<div style="display:flex;justify-content:space-between;margin:4px 0;font-size:12px;"><span>${item.cantidad} x ${item.nombre}</span><span>$${formatearCOP(item.precio * item.cantidad)}</span></div>`;
         });
 
-        const totalHtml = `<div style="border-top:1px dashed #000;padding-top:6px;margin-top:6px;display:flex;justify-content:space-between;font-weight:bold;"><span>TOTAL</span><span>$${totalGeneral.toFixed(2)}</span></div>`;
+        const totalHtml = `<div style="border-top:1px dashed #000;padding-top:6px;margin-top:6px;display:flex;justify-content:space-between;font-weight:bold;"><span>TOTAL</span><span>$${formatearCOP(totalGeneral)}</span></div>`;
         const cabeceraHTML = obtenerCabeceraTiendaHTML();
 
         const content = `
@@ -797,7 +1148,7 @@ function imprimirEnIframe(datosVenta, respuestaServidor) {
         }))
         .then(data => {
             if (data.success) {
-                mostrarMensaje('Venta procesada con éxito.', 'success');
+                mostrarMensaje(`Venta procesada con éxito. Factura N° ${String(data.id_venta).padStart(6, '0')}.`, 'success');
                 // preparar ticket con datos del servidor y del cliente
                 prepararTicket(datosVenta, data);
                 // imprimir usando iframe oculto (sin abrir ventana nueva)
@@ -902,5 +1253,128 @@ const datosTienda = {
     }
     return html;
 }
+document.addEventListener('DOMContentLoaded', function() {
+    // --- Edición del precio de los "Panes Frecuentes" (persistido en la base de datos) ---
+    function formatearPrecio(valor) {
+        return '$' + Number(valor).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+    }
+
+    let botonPanEnEdicion = null;
+    const modalEditarPrecio = document.getElementById('modal-editar-precio-pan');
+    const inputEditarPrecio = document.getElementById('modal-editar-precio-input');
+    const errorEditarPrecio = document.getElementById('modal-editar-precio-error');
+    const tituloEditarPrecio = document.getElementById('modal-editar-precio-titulo');
+
+    document.querySelectorAll('.btn-editar-pan').forEach(function (btnEditar) {
+        btnEditar.addEventListener('click', function (evento) {
+            evento.stopPropagation();
+            const tarjeta = btnEditar.closest('.pan-card');
+            botonPanEnEdicion = tarjeta.querySelector('.btn-pan');
+            const nombre = botonPanEnEdicion.getAttribute('data-nombre');
+            tituloEditarPrecio.textContent = `Editar precio: ${nombre}`;
+            inputEditarPrecio.value = parseFloat(botonPanEnEdicion.getAttribute('data-precio'));
+            errorEditarPrecio.classList.add('d-none');
+            modalEditarPrecio.style.display = 'block';
+            inputEditarPrecio.focus();
+        });
+    });
+
+    function cerrarModalEditarPrecio() {
+        modalEditarPrecio.style.display = 'none';
+        botonPanEnEdicion = null;
+    }
+
+    document.getElementById('modal-editar-precio-cancelar').addEventListener('click', cerrarModalEditarPrecio);
+
+    document.getElementById('modal-editar-precio-guardar').addEventListener('click', function () {
+        const nuevoPrecio = parseFloat(inputEditarPrecio.value);
+        if (!botonPanEnEdicion || isNaN(nuevoPrecio) || nuevoPrecio <= 0) {
+            errorEditarPrecio.classList.remove('d-none');
+            return;
+        }
+        const nombre = botonPanEnEdicion.getAttribute('data-nombre');
+        const productoId = botonPanEnEdicion.getAttribute('data-id');
+        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || getCookie('csrftoken');
+        const botonGuardar = document.getElementById('modal-editar-precio-guardar');
+
+        botonGuardar.disabled = true;
+        fetch('{% url "actualizar_precio_producto" %}', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ producto_id: productoId, precio: nuevoPrecio })
+        })
+        .then(response => response.json().then(data => {
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || 'No se pudo actualizar el precio.');
+            }
+            return data;
+        }))
+        .then(data => {
+            botonPanEnEdicion.setAttribute('data-precio', data.precio);
+            const label = botonPanEnEdicion.querySelector('.precio-pan-label');
+            if (label) label.textContent = formatearPrecio(data.precio);
+            mostrarMensaje(`Precio actualizado: ${nombre} (también en el inventario)`, 'success');
+            cerrarModalEditarPrecio();
+        })
+        .catch(error => {
+            console.error('Error al actualizar precio:', error);
+            errorEditarPrecio.textContent = error.message || 'Ingresa un precio válido mayor a 0.';
+            errorEditarPrecio.classList.remove('d-none');
+        })
+        .finally(() => {
+            botonGuardar.disabled = false;
+        });
+    });
+
+    const botonesPan = document.querySelectorAll('.btn-pan');
+
+    botonesPan.forEach(boton => {
+        boton.addEventListener('click', function() {
+            const nombre = this.getAttribute('data-nombre');
+            const precio = parseFloat(this.getAttribute('data-precio'));
+            const productId = this.getAttribute('data-id') || '0'; // ID de la BD o 0 para panes manuales
+
+            const tbody = document.getElementById('detalle-venta');
+
+            // Buscar si ya existe una fila con este producto (por data-id)
+            const filaExistente = tbody.querySelector(`tr[data-id="${productId}"]`);
+            if (filaExistente) {
+                // Sumar 1 a la cantidad existente
+                const cantInput = filaExistente.querySelector('.cantidad-producto');
+                const cantActual = parseInt(cantInput.value, 10) || 0;
+                cantInput.value = cantActual + 1;
+                filaExistente.style.opacity = '1';
+                filaExistente.style.fontWeight = 'bold';
+                // Recalcular subtotal y total
+                const precioInput = filaExistente.querySelector('.precio-producto');
+                const p = parseFloat(precioInput ? precioInput.value : precio);
+                filaExistente.querySelector('.subtotal-producto').innerText = `$${formatearCOP((cantActual + 1) * p)}`;
+                actualizarTotal();
+                mostrarMensaje(`Cantidad actualizada: ${nombre}`, 'success');
+            } else {
+                // Crear nueva fila con data-id para identificarla por producto
+                const subtotal = formatearCOP(precio);
+                const fila = `
+                    <tr data-id="${productId}" style="font-weight:bold;">
+                        <td>${nombre}</td>
+                        <td><input type="number" min="0" value="1" data-pristine="false" class="form-control cantidad-producto" inputmode="numeric"></td>
+                        <td><input type="number" min="0" step="0.01" value="${precio.toFixed(2)}" class="form-control precio-producto" inputmode="decimal"></td>
+                        <td class="subtotal-producto">$${subtotal}</td>
+                        <td><button type="button" class="btn btn-danger btn-sm" onclick="eliminarFila(this)" aria-label="Eliminar ${nombre} de la venta">X</button></td>
+                    </tr>`;
+                tbody.insertAdjacentHTML('beforeend', fila);
+                actualizarTotal();
+                mostrarMensaje(`Producto agregado: ${nombre}`, 'success');
+            }
+        });
+    });
+});
+
+
 </script>
 {% endblock %}

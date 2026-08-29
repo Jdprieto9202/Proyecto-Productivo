@@ -1,0 +1,511 @@
+{% extends 'inventario/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4 report-page">
+    <div class="d-flex justify-content-between align-items-center no-print mb-4">
+        <h1>📊 Reporte de Ventas</h1>
+        <div>
+            <a href="{% url 'guia_reportes' %}" class="btn btn-info" target="_blank">
+                ℹ️ Ayuda
+            </a>
+            <a href="{% url 'exportar_ventas_excel' %}?{% if selected_fecha %}fecha={{ selected_fecha }}{% elif selected_mes %}mes={{ selected_mes }}{% endif %}" class="btn btn-success">
+                📤 Exportar a Excel
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <form method="GET" class="row align-items-end g-3 mb-4 no-print" id="filtroForm">
+        <div class="col-auto">
+            <label for="fecha" class="form-label">Día</label>
+            <input type="date" name="fecha" id="inputFecha" class="form-control custom-input" value="{{ selected_fecha }}" onchange="sincronizarFiltros('fecha')">
+        </div>
+        <div class="col-auto">
+            <label for="mes" class="form-label">Mes</label>
+            <input type="month" name="mes" id="inputMes" class="form-control custom-input" value="{{ selected_mes }}" onchange="sincronizarFiltros('mes')">
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a href="{% url 'reporte_ventas' %}" class="btn btn-secondary">Restablecer</a>
+        </div>
+    </form>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs" id="reporteTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <a class="nav-link active" id="tab-general" data-toggle="tab" href="#content-general" role="tab" aria-controls="content-general" aria-selected="true">
+                📋 Reporte General
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link" id="tab-panes" data-toggle="tab" href="#content-panes" role="tab" aria-controls="content-panes" aria-selected="false">
+                🍞 Reporte de Panes
+            </a>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="reporteTabContent">
+        <!-- TAB 1: REPORTE GENERAL -->
+        <div class="tab-pane fade show active" id="content-general" role="tabpanel" aria-labelledby="tab-general">
+            <div class="mt-4">
+                <!-- Búsqueda en Tab 1 -->
+                <div class="row mb-3 no-print">
+                    <div class="col-md-6">
+                        <input type="text" id="buscarVenta" class="form-control" placeholder="🔍 Buscar venta por número, producto o monto..." onkeyup="filtrarTablaGeneral()">
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex gap-2">
+                            <span class="badge badge-primary py-2">
+                                Total: <span id="totalVentas">{{ ventas_grouped|length }}</span> ventas
+                            </span>
+                            <span class="badge badge-success py-2">
+                                Ingreso: $<span id="totalIngreso">{{ total_dia }}</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                {% if ventas.exists %}
+                <div class="card mb-4" id="contenedorVentas">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">🧾 Ventas Registradas</h5>
+                        <span class="badge badge-light">{{ ventas_grouped|length }} ventas</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-striped mb-0" id="tablaVentasGenerales">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th onclick="ordenarTabla('tablaVentasGenerales', 0)">Venta ⬍</th>
+                                        <th onclick="ordenarTabla('tablaVentasGenerales', 1)">Fecha/Hora ⬍</th>
+                                        <th>Productos</th>
+                                        <th onclick="ordenarTabla('tablaVentasGenerales', 3)">Items ⬍</th>
+                                        <th onclick="ordenarTabla('tablaVentasGenerales', 4)">Total ⬍</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for vg in ventas_grouped %}
+                                    {% with venta=vg.venta detalles_v=vg.detalles cantidad_items=vg.cantidad_items subtotal_v=vg.subtotal %}
+                                    <tr data-venta-id="{{ venta.id }}" data-monto="{{ subtotal_v }}" data-productos="{% for d in detalles_v %}{{ d.producto.nombre|default:venta.producto_nombre }} {% endfor %}">
+                                        <td><strong>#{{ venta.id }}</strong></td>
+                                        <td><small>{{ venta.fecha|date:"d/m/Y H:i" }}</small></td>
+                                        <td>
+                                            {% if venta.producto_nombre and not detalles_v %}
+                                                {{ venta.producto_nombre }} <span class="text-muted small">(venta rápida)</span>
+                                            {% else %}
+                                                <ul class="list-unstyled mb-0 small">
+                                                    {% for detalle in detalles_v %}
+                                                    <li>{% if detalle.producto %}{{ detalle.producto.nombre }}{% else %}{{ detalle.venta.producto_nombre|default:'Producto manual' }}{% endif %} x{{ detalle.cantidad }} — ${{ detalle.subtotal }}</li>
+                                                    {% empty %}
+                                                    <li class="text-muted">(sin detalles)</li>
+                                                    {% endfor %}
+                                                </ul>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ cantidad_items }}</td>
+                                        <td><strong>${{ subtotal_v }}</strong></td>
+                                    </tr>
+                                    {% endwith %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-between">
+                        <strong>TOTAL</strong>
+                        <strong>${{ total_dia }}</strong>
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert alert-info text-center">
+                    <strong>No hay ventas registradas para este período.</strong>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- TAB 2: REPORTE DE PANES -->
+        <div class="tab-pane fade" id="content-panes" role="tabpanel" aria-labelledby="tab-panes">
+            <div class="mt-4">
+                <!-- Sección de Panes con Cantidades Bajas -->
+                {% if panes_bajo_stock %}
+                <div class="alert alert-warning" role="alert" id="alertaBajoStock">
+                    <h4 class="alert-heading">⚠️ Panes con Cantidades Bajas</h4>
+                    <div id="listaBajoStock">
+                        <ul class="mb-0">
+                            {% for pan in panes_bajo_stock %}
+                            <li><strong>{{ pan.nombre }}</strong> - Cantidad: {{ pan.stock }} (Mínimo: {{ pan.stock_minimo }})</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <button class="btn btn-sm btn-warning mt-2 no-print" onclick="ocultarAlerta('alertaBajoStock')">Cerrar</button>
+                </div>
+                {% endif %}
+
+                <!-- Tabla de Ventas del Día -->
+                {% if detalles_panes_hoy %}
+                <div class="card">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">🛒 Ventas de Panes (Últimas 24 Horas)</h5>
+                        <span class="badge badge-light">{{ detalles_panes_hoy|length }} ventas</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-striped mb-0" id="tablaVentas">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th onclick="ordenarTabla('tablaVentas', 0)">Hora ⬍</th>
+                                        <th onclick="ordenarTabla('tablaVentas', 1)">Pan ⬍</th>
+                                        <th onclick="ordenarTabla('tablaVentas', 2)">Cantidad ⬍</th>
+                                        <th onclick="ordenarTabla('tablaVentas', 3)">Precio ⬍</th>
+                                        <th onclick="ordenarTabla('tablaVentas', 4)">Subtotal ⬍</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for detalle in detalles_panes_hoy %}
+                                    <tr>
+                                        <td><small>{{ detalle.venta.fecha|date:"d/m/Y H:i" }}</small></td>
+                                        <td><strong>{{ detalle.producto.nombre }}</strong></td>
+                                        <td>{{ detalle.cantidad }}</td>
+                                        <td>${{ detalle.precio_unitario|floatformat:0 }}</td>
+                                        <td><strong>${{ detalle.subtotal|floatformat:2 }}</strong></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert alert-info" role="alert">
+                    <p class="mb-0">No hay ventas de panes en las últimas 24 horas</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        .no-print, nav, footer, .btn, .nav-tabs, form {
+            display: none !important;
+        }
+        /* Ensure html/body behave normally when printing */
+        html, body {
+            width: 100% !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            display: block !important;
+        }
+        .report-page {
+            max-width: 80mm !important;
+            margin: 0 !important;
+            padding: 0 4px !important;
+            box-sizing: border-box !important;
+        }
+        .report-page .card,
+        .report-page .table {
+            width: 100% !important;
+            max-width: 100% !important;
+            page-break-inside: avoid !important;
+        }
+        .print-report {
+            display: block !important;
+        }
+        .screen-report {
+            display: none !important;
+        }
+        .ticket-header {
+            padding-bottom: 6px;
+            border-bottom: 1px dashed #000;
+            margin-bottom: 8px;
+        }
+        .ticket-store {
+            font-size: 1.1rem !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.05em !important;
+        }
+        .ticket-title,
+        .ticket-period,
+        .ticket-date {
+            font-size: 0.85rem !important;
+            margin-top: 3px !important;
+        }
+        .ticket-line {
+            display: flex !important;
+            justify-content: space-between !important;
+            margin: 4px 0 !important;
+            font-size: 0.88rem !important;
+            line-height: 1.2 !important;
+            word-break: break-word !important;
+        }
+        .ticket-product {
+            flex: 1 1 auto !important;
+            margin-right: 8px !important;
+        }
+        .ticket-amount {
+            flex: 0 0 auto !important;
+            white-space: nowrap !important;
+        }
+        .ticket-divider {
+            border-top: 1px dashed #000;
+            margin: 8px 0;
+        }
+        .ticket-total-block {
+            display: flex !important;
+            justify-content: space-between !important;
+            font-weight: 700 !important;
+            margin-top: 6px !important;
+            font-size: 0.95rem !important;
+        }
+        .ticket-footer {
+            font-size: 0.82rem !important;
+            margin-top: 8px !important;
+        }
+        .report-page .card-body,
+        .report-page .card-footer,
+        .report-page .card-header {
+            padding: 0.35rem !important;
+        }
+        .report-page .card-header,
+        .report-page .card-footer,
+        .report-page .table th,
+        .report-page .table td {
+            padding: 0.35rem !important;
+            font-size: 0.82rem !important;
+        }
+        .report-page h1,
+        .report-page h4,
+        .report-page h2 {
+            font-size: 1rem !important;
+            margin: 0.2rem 0 !important;
+        }
+        .report-page .table {
+            border-collapse: collapse !important;
+        }
+        .report-page .table th,
+        .report-page .table td {
+            border: 1px solid #dee2e6 !important;
+        }
+        @page {
+            size: 80mm auto;
+            margin: 3mm;
+        }
+    }
+
+    .ticket-card {
+        background: white;
+        border: 1px solid #ddd;
+        padding: 12px;
+        border-radius: 6px;
+    }
+
+    .ticket-header {
+        border-bottom: 2px solid #333;
+        padding-bottom: 8px;
+    }
+
+    .ticket-store {
+        font-weight: bold;
+        font-size: 1.2rem;
+    }
+
+    .ticket-title {
+        font-weight: bold;
+        margin: 4px 0;
+    }
+
+    .ticket-period {
+        font-size: 0.9rem;
+        color: #666;
+    }
+
+    .venta-block {
+        border-left: 3px solid #007bff;
+        padding-left: 8px;
+    }
+
+    .venta-header {
+        font-size: 0.9rem;
+    }
+
+    .ticket-lines {
+        font-size: 0.85rem;
+        margin: 6px 0;
+    }
+
+    .ticket-line {
+        display: flex;
+        justify-content: space-between;
+        padding: 2px 0;
+    }
+
+    .ticket-product {
+        flex: 1;
+        text-align: left;
+    }
+
+    .ticket-price, .ticket-amount {
+        text-align: right;
+        min-width: 60px;
+    }
+
+    .ticket-divider {
+        border-top: 1px dashed #ccc;
+        margin: 8px 0;
+    }
+
+    .ticket-total-block {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 0;
+        border-top: 2px solid #333;
+        font-size: 1.1rem;
+        font-weight: bold;
+    }
+
+    /* Estilos para funcionalidad mejorada */
+    .cursor-pointer {
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .cursor-pointer:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+
+    .custom-input {
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        padding: 0.5rem;
+    }
+
+    .custom-input:focus {
+        border-color: #007bff;
+        box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
+    }
+
+    .table-responsive table {
+        cursor: default;
+    }
+
+    .table-responsive th {
+        user-select: none;
+    }
+
+    .table-responsive th:hover {
+        background-color: #6c757d;
+        cursor: pointer;
+    }
+</style>
+
+<script>
+    // ===== SINCRONIZACIÓN DE FILTROS =====
+    function sincronizarFiltros(tipo) {
+        if (tipo === 'fecha') {
+            document.getElementById('inputMes').value = '';
+        } else if (tipo === 'mes') {
+            document.getElementById('inputFecha').value = '';
+        }
+    }
+
+    // ===== ORDENAMIENTO DE TABLAS =====
+    function ordenarTabla(idTabla, columnIndex) {
+        const tabla = document.getElementById(idTabla);
+        const tbody = tabla.getElementsByTagName('tbody')[0];
+        const filas = Array.from(tbody.getElementsByTagName('tr'));
+
+        // Determinar orden ascendente/descendente
+        const esAscendente = !tabla.dataset.ordenAsc || tabla.dataset.ordenAsc === 'false';
+        tabla.dataset.ordenAsc = esAscendente;
+
+        filas.sort((a, b) => {
+            const celdaA = a.getElementsByTagName('td')[columnIndex];
+            const celdaB = b.getElementsByTagName('td')[columnIndex];
+
+            let valorA = celdaA.textContent.trim();
+            let valorB = celdaB.textContent.trim();
+
+            // Intentar convertir a número
+            const numA = parseFloat(valorA.replace(/[^\d.-]/g, ''));
+            const numB = parseFloat(valorB.replace(/[^\d.-]/g, ''));
+
+            if (!isNaN(numA) && !isNaN(numB)) {
+                return esAscendente ? numA - numB : numB - numA;
+            }
+
+            // Ordenamiento alfabético
+            return esAscendente 
+                ? valorA.localeCompare(valorB, 'es-ES')
+                : valorB.localeCompare(valorA, 'es-ES');
+        });
+
+        // Reinsertar filas ordenadas
+        filas.forEach(fila => tbody.appendChild(fila));
+    }
+
+    // ===== OCULTAR ALERTAS =====
+    function ocultarAlerta(idAlerta) {
+        const alerta = document.getElementById(idAlerta);
+        if (alerta) {
+            alerta.style.display = 'none';
+        }
+    }
+
+    // ===== ELIMINAR VENTAS CON CONFIRMACIÓN =====
+    document.querySelectorAll('.form-eliminar-venta').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            const mensaje = this.getAttribute('data-mensaje');
+            if (!confirm(mensaje)) {
+                e.preventDefault();
+            }
+        });
+    });
+
+    // ===== FILTRADO REPORTE GENERAL =====
+    function filtrarTablaGeneral() {
+        const busqueda = document.getElementById('buscarVenta').value.toLowerCase();
+        const contenedor = document.getElementById('contenedorVentas');
+        const ventas = contenedor.querySelectorAll('tbody tr[data-venta-id]');
+        
+        let contadorVisibles = 0;
+        let totalIngreso = 0;
+        
+        ventas.forEach(venta => {
+            const ventaId = venta.getAttribute('data-venta-id');
+            const monto = venta.getAttribute('data-monto');
+            const productos = venta.getAttribute('data-productos').toLowerCase();
+            const textoVenta = `venta #${ventaId} ${productos} ${monto}`.toLowerCase();
+            
+            if (textoVenta.includes(busqueda) || busqueda === '') {
+                venta.style.display = '';
+                contadorVisibles++;
+                totalIngreso += parseFloat(monto.replace(/[^\d.-]/g, ''));
+            } else {
+                venta.style.display = 'none';
+            }
+        });
+        
+        // Actualizar contadores
+        document.getElementById('totalVentas').textContent = contadorVisibles;
+        document.getElementById('totalIngreso').textContent = totalIngreso.toFixed(2);
+    }
+
+    // ===== INICIALIZACIÓN =====
+    document.addEventListener('DOMContentLoaded', function() {
+        // Resaltar la pestaña activa
+        const tabs = document.querySelectorAll('.nav-link');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                // Limpiar búsqueda cuando se cambia de pestaña
+                const buscarVenta = document.getElementById('buscarVenta');
+                if (buscarVenta) buscarVenta.value = '';
+            });
+        });
+    });
+</script>
+{% endblock %}

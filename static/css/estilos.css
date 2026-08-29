@@ -4,6 +4,8 @@
     --color-secundario: #6c757d; /* Gris */
     --color-fondo: #f4f8f5;
     --fuente-principal: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --color-header-gradiente: linear-gradient(135deg, #2e8b57, #1f6f3b);
+    --color-header-solido: #1f6f3b;
 }
 
 body {
@@ -282,6 +284,124 @@ body.login-page .login-content-container {
     box-shadow: 0 8px 16px rgba(40, 167, 69, 0.2);
 }
 
+/* Lista de Pedidos */
+.pedidos-list-card {
+    border: none;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.08);
+}
+
+.pedidos-list-header {
+    background: linear-gradient(135deg, #1f6f3b, #123f22);
+    color: #fff;
+    padding: 18px 20px;
+}
+
+.pedidos-list-header .form-select {
+    border-radius: 999px;
+    border: none;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.filtro-estado-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.filtro-estado-label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.65);
+    margin-right: 4px;
+}
+
+.filtro-chip {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.filtro-chip:hover {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+    text-decoration: none;
+}
+
+.filtro-chip.active {
+    background: #fff;
+    color: #1f6f3b;
+    border-color: #fff;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+.pedidos-count-badge {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.tabla-pedidos {
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 0;
+}
+
+.tabla-pedidos thead th {
+    background: var(--color-header-solido);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 2px solid var(--color-header-solido);
+    padding: 12px 14px;
+}
+
+.tabla-pedidos tbody td {
+    padding: 12px 14px;
+    vertical-align: middle;
+    border-color: #eef1f5;
+}
+
+.tabla-pedidos tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+.codigo-factura-chip {
+    background: #fdeef5;
+    color: #c2255c;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.tabla-pedidos .badge {
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-weight: 600;
+}
+
+.tabla-pedidos .btn {
+    border-radius: 999px;
+}
+
 .btn-registrar {
     background-color: var(--color-primario);
     color: white;
@@ -442,4 +562,327 @@ body.login-page .footer-container {
         margin: 0;
         size: 75mm auto;
     }
+}
+
+/* ==========================================================================
+   Accesibilidad
+   ========================================================================== */
+
+/* Enlace "saltar al contenido": oculto hasta recibir foco por teclado. */
+.skip-link {
+    position: absolute;
+    top: -60px;
+    left: 8px;
+    z-index: 10000;
+    background: var(--color-header-solido);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 0 0 8px 8px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+    top: 0;
+    color: #fff;
+    outline: 3px solid #ffc107;
+    outline-offset: 2px;
+}
+
+/* Foco visible consistente para navegación por teclado en controles interactivos. */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+    outline: 3px solid #ffc107;
+    outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Estandarización de Colores y Componentes (tablas, botones, alertas, badges)
+   ========================================================================== */
+
+/* Encabezados de tarjeta: unifica todos los "card-header" con color de marca,
+   sin afectar variantes intencionalmente claras (bg-light). */
+.card-header.bg-dark,
+.card-header.bg-primary,
+.card-header.bg-success,
+.card-header.bg-info,
+.card-header.bg-warning,
+.card-header.bg-secondary {
+    background: var(--color-header-gradiente) !important;
+    color: #fff !important;
+    border-bottom: none;
+}
+
+/* Encabezados de tabla: mismo color de marca en todas las tablas de la app. */
+.table-dark th,
+.table-dark td,
+thead.table-dark th,
+thead.table-dark td {
+    background-color: var(--color-header-solido) !important;
+    color: #fff !important;
+    border-color: #17532c !important;
+}
+
+/* Badges: mismo grosor de fuente y forma de píldora en toda la app. */
+.badge {
+    border-radius: 999px;
+    padding: 0.4em 0.8em;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+/* Alerta de advertencia (faltaba en el set alert-success/alert-danger/alert-info). */
+.alert-warning {
+    background: linear-gradient(90deg, #fff8e6, #fffdf5);
+    color: #8a6400;
+    border-left-color: #ffc107;
+}
+
+/* Botones: peso de fuente y transición consistentes en toda la app. */
+.btn {
+    font-weight: 600;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* ==========================================================================
+   Modo Oscuro
+   ========================================================================== */
+
+/* Restringido a pantalla: al imprimir siempre se usa el tema claro,
+   evitando texto claro invisible sobre el fondo blanco del papel. */
+@media screen {
+
+html.dark-mode {
+    color-scheme: dark;
+}
+
+html.dark-mode body {
+    background-color: #12181f;
+    color: #e2e8f0;
+}
+
+html.dark-mode h1,
+html.dark-mode h2,
+html.dark-mode h3,
+html.dark-mode h4,
+html.dark-mode h5,
+html.dark-mode h6 {
+    color: #e2e8f0;
+}
+
+html.dark-mode .card,
+html.dark-mode .list-group-item,
+html.dark-mode .modal-content {
+    background-color: #1b2430;
+    color: #e2e8f0;
+    border-color: #2a3648;
+}
+
+html.dark-mode .card-header.bg-light {
+    background-color: #232f3f !important;
+    color: #e2e8f0 !important;
+}
+
+html.dark-mode .table {
+    color: #e2e8f0;
+    background-color: #1b2430;
+}
+
+html.dark-mode .table.bg-white,
+html.dark-mode .bg-white {
+    background-color: #1b2430 !important;
+}
+
+html.dark-mode .table-striped tbody tr:nth-of-type(odd) {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+html.dark-mode .table-hover tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #fff;
+}
+
+html.dark-mode .table td,
+html.dark-mode .table th {
+    border-color: #2a3648;
+}
+
+/* Filas contextuales (vencimiento próximo, vencido, etc.): fondo oscuro con
+   texto claro para mantener el contraste y el significado del color. */
+html.dark-mode .table-warning,
+html.dark-mode .table-warning > td,
+html.dark-mode .table-warning > th {
+    background-color: #3a2f10 !important;
+    color: #ffe9a8 !important;
+}
+
+html.dark-mode .table-danger,
+html.dark-mode .table-danger > td,
+html.dark-mode .table-danger > th {
+    background-color: #3a1414 !important;
+    color: #ffc2c2 !important;
+}
+
+html.dark-mode .table-info,
+html.dark-mode .table-info > td,
+html.dark-mode .table-info > th {
+    background-color: #123a3f !important;
+    color: #b6f0f5 !important;
+}
+
+html.dark-mode .table-success,
+html.dark-mode .table-success > td,
+html.dark-mode .table-success > th {
+    background-color: #163a20 !important;
+    color: #bdf5cc !important;
+}
+
+/* Textos contextuales de Bootstrap: aclarar para que resalten sobre fondos oscuros. */
+html.dark-mode .text-muted {
+    color: #9aa7b6 !important;
+}
+
+html.dark-mode .text-dark {
+    color: #e2e8f0 !important;
+}
+
+html.dark-mode .form-control,
+html.dark-mode .custom-input,
+html.dark-mode .custom-select,
+html.dark-mode .custom-select-field {
+    background-color: #232f3f;
+    color: #e2e8f0;
+    border-color: #364457;
+}
+
+html.dark-mode .form-control::placeholder {
+    color: #8896a6;
+}
+
+html.dark-mode .form-control:focus,
+html.dark-mode .custom-input:focus,
+html.dark-mode .custom-select-field:focus {
+    background-color: #232f3f;
+    color: #e2e8f0;
+}
+
+html.dark-mode .form-label,
+html.dark-mode label,
+html.dark-mode .text-muted {
+    color: #a9b7c6 !important;
+}
+
+html.dark-mode .container,
+html.dark-mode .container-fluid {
+    color: #e2e8f0;
+}
+
+html.dark-mode .site-footer {
+    background-color: #0d1218;
+    color: #a9b7c6;
+}
+
+html.dark-mode .close,
+html.dark-mode .btn-close {
+    color: #e2e8f0;
+    text-shadow: none;
+}
+
+/* Modales personalizados con estilos inline (registrar_venta.html). */
+html.dark-mode #modal-crear-producto > div,
+html.dark-mode #modal-multiples > div,
+html.dark-mode #modal-editar-precio-pan > div,
+html.dark-mode #appConfirmModal > div {
+    background-color: #1b2430 !important;
+    color: #e2e8f0 !important;
+}
+
+/* Botones "outline": bordes y texto oscuros por defecto, invisibles sobre
+   fondos oscuros (p. ej. las tarjetas de panes en registrar_venta.html). */
+html.dark-mode .btn-outline-dark {
+    color: #e2e8f0;
+    border-color: #4a5568;
+}
+
+html.dark-mode .btn-outline-dark:hover,
+html.dark-mode .btn-outline-dark:focus {
+    color: #12181f;
+    background-color: #e2e8f0;
+    border-color: #e2e8f0;
+}
+
+html.dark-mode .btn-outline-secondary {
+    color: #cbd5e1;
+    border-color: #64748b;
+}
+
+html.dark-mode .btn-outline-secondary:hover,
+html.dark-mode .btn-outline-secondary:focus {
+    color: #12181f;
+    background-color: #cbd5e1;
+    border-color: #cbd5e1;
+}
+
+html.dark-mode .btn-outline-primary,
+html.dark-mode .btn-outline-info,
+html.dark-mode .btn-outline-success,
+html.dark-mode .btn-outline-danger,
+html.dark-mode .btn-outline-warning {
+    background-color: transparent;
+}
+
+/* Tarjetas de panes: precio y nombre visibles en tarjeta oscura. */
+html.dark-mode .pan-card .btn-pan {
+    background-color: #1b2430;
+}
+
+html.dark-mode .pan-card .btn-pan:hover,
+html.dark-mode .pan-card .btn-pan:focus {
+    background-color: #232f3f;
+    color: #e2e8f0;
+}
+
+/* Página de Pedidos: el degradado claro (background shorthand) no lo pisa
+   la regla genérica ".card" (solo cambia background-color), y las etiquetas
+   del formulario tienen un verde oscuro fijo ilegible sobre fondo oscuro. */
+html.dark-mode .pedido-card,
+html.dark-mode .pedidos-list-card {
+    background: #1b2430 !important;
+}
+
+html.dark-mode .pedido-form .form-label {
+    color: #cbd5e1 !important;
+}
+
+html.dark-mode .form-text,
+html.dark-mode small.text-muted {
+    color: #9aa7b6 !important;
+}
+
+html.dark-mode .tabla-pedidos tbody td {
+    border-color: #2a3648;
+}
+
+html.dark-mode .tabla-pedidos tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+} /* fin @media screen (Modo Oscuro) */
+
+/* Botón de alternar tema en la barra de navegación. */
+#btnTemaOscuro {
+    color: rgba(255, 255, 255, 0.85);
+    text-decoration: none;
+}
+
+#btnTemaOscuro:hover,
+#btnTemaOscuro:focus {
+    color: #fff;
+    text-decoration: none;
 }

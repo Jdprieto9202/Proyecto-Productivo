@@ -1,85 +1,254 @@
-{% extends 'inventario/base.html' %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SGIV - Sistema de Gestión de Inventario y Ventas</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f8f9fa; }
 
-{% block title %}- Iniciar sesión{% endblock %}
+        /* NAV */
+        .lp-nav { background: rgba(15,52,96,0.97); padding: 14px 0; position: sticky; top:0; z-index:1000; }
+        .lp-nav .brand { color:#fff; font-size:1.4rem; font-weight:900; letter-spacing:2px; text-decoration:none; }
+        .lp-nav .brand:hover { color:#a8d8f8; }
+        .lp-nav .nav-link-lp { color:rgba(255,255,255,0.8); margin-left:24px; text-decoration:none; font-size:0.9rem; transition:color 0.2s; }
+        .lp-nav .nav-link-lp:hover { color:#fff; }
 
-{% block body_class %}login-page{% endblock %}
+        /* HERO */
+        .hero { background: linear-gradient(135deg,#1a1a2e 0%,#16213e 55%,#0f3460 100%); color:#fff; padding:80px 0 70px; }
+        .hero-badge { background:rgba(255,255,255,0.12); color:#a8d8f8; border-radius:50px; padding:6px 18px; font-size:0.78rem; letter-spacing:1px; display:inline-block; margin-bottom:20px; }
+        .hero h1 { font-size:2.6rem; font-weight:900; line-height:1.15; margin-bottom:20px; }
+        .hero .lead { color:#b0c4de; font-size:1.05rem; margin-bottom:28px; }
+        .hero-feat { display:flex; align-items:center; gap:10px; margin-bottom:11px; color:#d0e8ff; font-size:0.95rem; }
+        .hero-feat .ic { font-size:1.2rem; }
 
-{% block content %}
-<div class="container my-5">
-    {% if not user.is_authenticated %}
-        <!-- PANTALLA DE INICIO / LOGIN UNIFICADA -->
-        <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
-            <div class="card-body p-4 p-md-5">
-                <div class="row align-items-center g-4">
-                    
-                    <!-- IZQUIERDA: Descripción del aplicativo -->
-                    <div class="col-lg-7 pe-lg-5 border-end-lg">
-                        <div class="hero-section p-0 bg-transparent border-0 shadow-none mb-4 mb-lg-0">
-                            <h1 class="fw-bold mb-3">Vende y administra tus productos con control total</h1>
-                            <p class="lead text-muted mb-4">
-                                SGIV te ayuda a organizar tu inventario, registrar ventas, revisar stock y mantener tu negocio en orden desde un solo lugar.
-                            </p>
+        /* LOGIN CARD */
+        .login-box { background:#fff; border-radius:18px; padding:38px 34px; box-shadow:0 24px 70px rgba(0,0,0,0.28); }
+        .login-box .lbrand { font-size:1.5rem; font-weight:900; background:linear-gradient(135deg,#0f3460,#16213e); color:#fff; padding:8px 18px; border-radius:10px; letter-spacing:2px; display:inline-block; }
+        .login-box input { border-radius:10px !important; padding:12px 14px !important; }
+        .login-box .btn-enter { background:linear-gradient(135deg,#0f3460,#1a1a2e); color:#fff; border-radius:10px; padding:13px; font-size:1rem; font-weight:700; width:100%; border:none; transition:opacity 0.2s; }
+        .login-box .btn-enter:hover { opacity:0.88; }
 
-                            <div class="card feature-card shadow-sm">
-                                <div class="card-body p-4">
-                                    <h3 class="card-title mb-3 fw-bold text-success">¿Qué puedes hacer aquí?</h3>
-                                    <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
-                                        <li>✓ Controlar productos y stock disponible</li>
-                                        <li>✓ Registrar ventas de forma rápida</li>
-                                        <li>✓ Generar reportes diarios del negocio</li>
-                                        <li>✓ Organizar pedidos a proveedores</li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
+        /* SECTION COMMONS */
+        .sec { padding:72px 0; }
+        .sec-label { text-transform:uppercase; letter-spacing:2px; font-size:0.78rem; font-weight:700; margin-bottom:10px; }
+        .sec-title { font-size:2rem; font-weight:900; color:#1a1a2e; margin-bottom:0; }
+        .sec-bar { width:58px; height:4px; background:linear-gradient(90deg,#0f3460,#e94560); border-radius:4px; margin:14px auto 0; }
+        .sec-sub { color:#6c757d; max-width:580px; margin:18px auto 0; font-size:0.97rem; }
+
+        /* FEATURE CARDS */
+        .fc { background:#fff; border-radius:16px; padding:30px 26px; height:100%; box-shadow:0 4px 22px rgba(0,0,0,0.07); transition:transform 0.25s,box-shadow 0.25s; border:none; }
+        .fc:hover { transform:translateY(-7px); box-shadow:0 14px 42px rgba(0,0,0,0.13); }
+        .fc-icon { font-size:2.4rem; margin-bottom:16px; }
+        .fc h5 { font-weight:800; color:#1a1a2e; margin-bottom:10px; }
+
+        /* ABOUT */
+        .about-sec { background:linear-gradient(135deg,#f0f4ff,#e8f5e9); }
+        .val-card { border-left:4px solid #0f3460; background:#fff; border-radius:0 12px 12px 0; padding:16px 20px; margin-bottom:14px; box-shadow:0 2px 10px rgba(0,0,0,0.05); }
+        .val-card h6 { font-weight:800; color:#1a1a2e; margin-bottom:4px; }
+        .stat-num { font-size:2.4rem; font-weight:900; color:#0f3460; line-height:1; }
+        .stat-lbl { font-size:0.83rem; color:#6c757d; margin-top:4px; }
+        .why-card { border-radius:16px; overflow:hidden; box-shadow:0 6px 28px rgba(0,0,0,0.1); }
+        .why-head { background:linear-gradient(135deg,#0f3460,#e94560); padding:22px 24px; color:#fff; }
+        .why-body { background:#fff; padding:20px 24px; }
+        .why-body li { margin-bottom:10px; font-size:0.95rem; }
+
+        /* TESTIMONIOS */
+        .tcard { background:#fff; border-radius:14px; padding:26px; border-left:4px solid #e94560; box-shadow:0 4px 20px rgba(0,0,0,0.06); height:100%; }
+        .tcard .stars { color:#ffc107; font-size:1rem; letter-spacing:2px; margin-bottom:10px; }
+        .tcard .author { font-weight:700; font-size:0.92rem; }
+        .tcard .role { font-size:0.75rem; color:#6c757d; }
+
+        /* CONTACTO */
+        .contact-sec { background:linear-gradient(135deg,#1a1a2e,#0f3460); color:#fff; padding:80px 0; }
+        .cbox { background:rgba(255,255,255,0.09); border-radius:14px; padding:30px 22px; text-align:center; }
+        .cbox .cicon { font-size:2.2rem; margin-bottom:12px; }
+        .cbox h6 { font-weight:700; color:#fff; margin-bottom:6px; }
+        .cbox p { color:#b0c4de; font-size:0.9rem; margin:0; }
+        .wa-btn { background:#25D366; color:#fff; border-radius:50px; padding:14px 32px; font-weight:700; font-size:1rem; display:inline-flex; align-items:center; gap:10px; text-decoration:none; margin-top:12px; transition:transform 0.2s,box-shadow 0.2s; }
+        .wa-btn:hover { transform:scale(1.05); box-shadow:0 8px 26px rgba(37,211,102,0.4); color:#fff; text-decoration:none; }
+
+        /* FOOTER */
+        .lp-footer { background:#0d0d1a; color:#888; padding:26px 0; font-size:0.84rem; text-align:center; }
+        .lp-footer a { color:#25D366; text-decoration:none; }
+        .lp-footer a:hover { text-decoration:underline; }
+        .lp-footer strong { color:#ccc; }
+
+        @media(max-width:767px) {
+            .hero h1 { font-size:1.8rem; }
+            .login-box { margin-top:36px; padding:28px 20px; }
+            .sec { padding:50px 0; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ═══════════ NAV ═══════════ -->
+<nav class="lp-nav">
+    <div class="container d-flex align-items-center justify-content-between">
+        <a href="#" class="brand">SGIV</a>
+        <div class="d-flex">
+            <a href="#caracteristicas" class="nav-link-lp d-none d-md-inline">Características</a>
+            <a href="#nosotros" class="nav-link-lp d-none d-md-inline">Quiénes somos</a>
+            <a href="#contacto" class="nav-link-lp d-none d-md-inline">Contacto</a>
+            <a href="https://wa.me/573118412542" target="_blank" class="nav-link-lp" style="color:#25D366;font-weight:700;">WhatsApp</a>
+        </div>
+    </div>
+</nav>
+
+{% if not user.is_authenticated %}
+
+<!-- ═══════════ HERO ═══════════ -->
+<section class="hero">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-7 mb-5 mb-lg-0 pr-lg-5">
+                <div class="hero-badge">🚀 Sistema de Gestión de Inventario y Ventas</div>
+                <h1>Controla tu negocio.<br>Vende más.<br>Pierde menos.</h1>
+                <p class="lead">Plataforma completa para pequeños y medianos negocios: inventario, ventas, reportes y proveedores desde un solo lugar.</p>
+                <div class="hero-feat"><span class="ic">📦</span> Control de inventario en tiempo real</div>
+                <div class="hero-feat"><span class="ic">💳</span> Registro de ventas rápido con ticket imprimible</div>
+                <div class="hero-feat"><span class="ic">📊</span> Reportes diarios y análisis de ventas</div>
+                <div class="hero-feat"><span class="ic">🔔</span> Alertas automáticas de stock mínimo</div>
+                <div class="hero-feat"><span class="ic">🤝</span> Gestión de proveedores y pedidos</div>
+            </div>
+            <div class="col-lg-5">
+                <div class="login-box">
+                    <div class="text-center mb-4">
+                        <span class="lbrand">{{ tienda.nombre|default:"SGIV" }}</span>
+                        <h5 class="mt-3 mb-1" style="font-weight:700;color:#1a1a2e;">Acceder al sistema</h5>
+                        <p class="text-muted small mb-0">{% if tienda %}{{ tienda.mensaje_cabecera|default:"Gestión de inventario y ventas" }}{% else %}Ingresa tus credenciales para continuar{% endif %}</p>
                     </div>
-
-                    <!-- DERECHA: Formulario de Login -->
-                    <div class="col-lg-5 ps-lg-4">
-                        <div class="login-wrapper p-0 my-0">
-                            <div class="login-card w-100 shadow-none border-0 p-0">
-                                
-                                <div class="login-brand text-center mb-4">
-                                    <a href="{% url 'inicio' %}" class="text-decoration-none text-dark">
-                                        <span class="logo-badge">{{ tienda.nombre|default:'SGIV' }}</span>
-                                    </a>
-                                    <h2 class="mt-2">Bienvenido{% if tienda and tienda.es_tipo %} a {{ tienda.es_tipo }}{% endif %}</h2>
-                                    {% if tienda %}
-                                        <p class="small mb-1">{{ tienda.mensaje_cabecera|default:'Accede al sistema para gestionar inventario y ventas' }}</p>
-                                        <p class="small text-muted mb-0">{{ tienda.direccion }} {% if tienda.telefono %}· Tel: {{ tienda.telefono }}{% endif %}</p>
-                                    {% else %}
-                                        <p class="text-muted small mb-0">Accede al sistema para gestionar inventario y ventas</p>
-                                    {% endif %}
-                                </div>
-
-                                {% if error %}
-                                    <div class="alert alert-danger py-2 small text-center">{{ error }}</div>
-                                {% endif %}
-
-                                <form method="post" class="login-form">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="next" value="{{ next_url }}">
-                                    
-                                    <div class="form-group mb-3">
-                                        <label for="username" class="form-label font-weight-bold">Usuario</label>
-                                        <input type="text" class="form-control" id="username" name="username" placeholder="Ingresa tu usuario" required autofocus>
-                                    </div>
-                                    
-                                    <div class="form-group mb-4">
-                                        <label for="password" class="form-label font-weight-bold">Contraseña</label>
-                                        <input type="password" class="form-control" id="password" name="password" placeholder="Ingresa tu contraseña" required>
-                                    </div>
-                                    
-                                    <button type="submit" class="btn btn-success btn-block w-100 fw-bold">Entrar</button>
-                                </form>
-
-                            </div>
+                    {% if error %}
+                        <div class="alert alert-danger py-2 small text-center" style="border-radius:10px;">{{ error }}</div>
+                    {% endif %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ next_url }}">
+                        <div class="form-group mb-3">
+                            <label class="font-weight-bold small mb-1">👤 Usuario</label>
+                            <input type="text" name="username" class="form-control" placeholder="Ingresa tu usuario" required autofocus>
                         </div>
-                    </div>
-
+                        <div class="form-group mb-4">
+                            <label class="font-weight-bold small mb-1">🔒 Contraseña</label>
+                            <input type="password" name="password" class="form-control" placeholder="Ingresa tu contraseña" required>
+                        </div>
+                        <button type="submit" class="btn-enter">Entrar al sistema →</button>
+                    </form>
+                    <hr class="mt-4">
+                    <p class="text-center small text-muted mb-0">¿Necesitas ayuda? <a href="https://wa.me/573118412542" target="_blank" class="text-success font-weight-bold">WhatsApp</a></p>
                 </div>
             </div>
         </div>
-    {% endif %}
+    </div>
+</section>
+
+<!-- ═══════════ CARACTERÍSTICAS ═══════════ -->
+<section class="sec" id="caracteristicas" style="background:#fff;">
+    <div class="container">
+        <div class="text-center mb-5">
+            <div class="sec-label" style="color:#e94560;">Lo que ofrecemos</div>
+            <h2 class="sec-title">Todo lo que tu negocio necesita</h2>
+            <div class="sec-bar"></div>
+            <p class="sec-sub">SGIV fue diseñado para panaderías, tiendas, misceláneas y cualquier negocio que maneje productos físicos.</p>
+        </div>
+        <div class="row">
+            <div class="col-md-4 mb-4"><div class="fc"><div class="fc-icon">📦</div><h5>Inventario Inteligente</h5><p class="text-muted small">Registra productos con precios, stock, código de barras y proveedor. Alertas automáticas cuando el stock baje del mínimo.</p></div></div>
+            <div class="col-md-4 mb-4"><div class="fc"><div class="fc-icon">🛒</div><h5>Ventas Rápidas</h5><p class="text-muted small">Registra ventas con un clic. Compatible con lector de código de barras. Tickets de impresión al instante.</p></div></div>
+            <div class="col-md-4 mb-4"><div class="fc"><div class="fc-icon">📊</div><h5>Reportes Diarios</h5><p class="text-muted small">Consulta cuánto vendiste cada día, qué productos se mueven más y el total de ingresos en tiempo real.</p></div></div>
+            <div class="col-md-4 mb-4"><div class="fc"><div class="fc-icon">🤝</div><h5>Gestión de Proveedores</h5><p class="text-muted small">Registra proveedores, crea pedidos y lleva el control de lo que esperas recibir en tu negocio.</p></div></div>
+            <div class="col-md-4 mb-4"><div class="fc"><div class="fc-icon">🖨️</div><h5>Tickets de Venta</h5><p class="text-muted small">Recibos profesionales con el nombre de tu tienda, productos, cantidades y total. Listos para imprimir.</p></div></div>
+            <div class="col-md-4 mb-4"><div class="fc"><div class="fc-icon">🔐</div><h5>Acceso Seguro</h5><p class="text-muted small">Sistema de usuarios con contraseña. Solo el personal autorizado accede. Tus datos siempre protegidos.</p></div></div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════ QUIÉNES SOMOS ═══════════ -->
+<section class="sec about-sec" id="nosotros">
+    <div class="container">
+        <div class="text-center mb-5">
+            <div class="sec-label" style="color:#0f3460;">Nuestra historia</div>
+            <h2 class="sec-title">¿Quiénes somos?</h2>
+            <div class="sec-bar"></div>
+        </div>
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-5 mb-lg-0">
+                <p class="lead font-weight-bold mb-3" style="color:#1a1a2e;">Somos un equipo apasionado por ayudar a los negocios colombianos a crecer con tecnología accesible.</p>
+                <p class="text-muted mb-4">SGIV nació de la necesidad real de pequeños comerciantes que perdían dinero por no tener control sobre su inventario y ventas. Creamos una solución práctica, rápida y fácil de usar, sin complicaciones y sin costos exagerados.</p>
+                <p class="text-muted mb-4">Desde panaderías hasta tiendas de barrio, nuestro sistema se adapta a cualquier tipo de negocio que maneje productos físicos y necesite registrar sus ventas del día a día.</p>
+                <div class="val-card"><h6>🎯 Nuestra misión</h6><p class="text-muted small mb-0">Democratizar el acceso a herramientas de gestión empresarial para pequeños y medianos negocios en Colombia.</p></div>
+                <div class="val-card"><h6>🔭 Nuestra visión</h6><p class="text-muted small mb-0">Ser la plataforma de gestión preferida por los negocios colombianos que quieren crecer con orden y control.</p></div>
+                <div class="val-card"><h6>💎 Nuestros valores</h6><p class="text-muted small mb-0">Simplicidad, confianza, innovación y compromiso con el éxito de nuestros clientes.</p></div>
+            </div>
+            <div class="col-lg-6">
+                <div class="why-card">
+                    <div class="why-head"><h5 class="font-weight-bold mb-1">💡 ¿Por qué elegir SGIV?</h5><p class="small mb-0" style="color:rgba(255,255,255,0.8);">Diseñado en Colombia, para negocios colombianos</p></div>
+                    <div class="why-body"><ul class="list-unstyled mb-0">
+                        <li>✅ Fácil de usar — sin capacitación técnica</li>
+                        <li>✅ Funciona desde cualquier dispositivo con navegador</li>
+                        <li>✅ Soporte directo por WhatsApp</li>
+                        <li>✅ Compatible con impresoras de tickets</li>
+                        <li>✅ Datos seguros en tu propio servidor</li>
+                        <li>✅ Actualizaciones y mejoras continuas</li>
+                    </ul></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<!-- ═══════════ CONTACTO ═══════════ -->
+<section class="contact-sec" id="contacto">
+    <div class="container text-center">
+        <div class="sec-label mb-2" style="color:#a8d8f8;">Estamos aquí para ayudarte</div>
+        <h2 style="font-size:2rem;font-weight:900;color:#fff;margin-bottom:14px;">¿Tienes preguntas? Contáctanos</h2>
+        <p style="color:#b0c4de;max-width:500px;margin:0 auto 48px;">Nuestro equipo está disponible para ayudarte a configurar el sistema, resolver dudas o solicitar nuevas funcionalidades.</p>
+        <div class="row justify-content-center mb-4">
+            <div class="col-md-4 mb-4"><div class="cbox"><div class="cicon">👨‍💻</div><h6>Desarrollador</h6><p>Jeferson David Prieto</p></div></div>
+            <div class="col-md-4 mb-4"><div class="cbox"><div class="cicon">📱</div><h6>Celular / WhatsApp</h6><p>311 841 2542</p></div></div>
+            <div class="col-md-4 mb-4"><div class="cbox"><div class="cicon">⏰</div><h6>Horario de atención</h6><p>Lun – Sáb: 8am a 8pm</p></div></div>
+        </div>
+        <a href="https://wa.me/573118412542?text=Hola%20Jeferson,%20estoy%20interesado%20en%20SGIV%20y%20quisiera%20m%C3%A1s%20informaci%C3%B3n." target="_blank" class="wa-btn">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+            Chatear por WhatsApp
+        </a>
+    </div>
+</section>
+
+<!-- ═══════════ FOOTER ═══════════ -->
+<footer class="lp-footer">
+    <div class="container">
+        <p class="mb-1"><strong>SGIV</strong> — Sistema de Gestión de Inventario y Ventas</p>
+        <p class="mb-0">Desarrollado por <strong>Jeferson David Prieto</strong> · <a href="https://wa.me/573118412542">WhatsApp: 311 841 2542</a> · Colombia 🇨🇴</p>
+    </div>
+</footer>
+
+{% else %}
+<!-- Ya autenticado -->
+<div class="container text-center py-5">
+    <h3>Bienvenido, {{ user.username }} 👋</h3>
+    <p class="text-muted">Ya tienes sesión activa.</p>
+    <a href="{% url 'registrar_venta' %}" class="btn btn-success btn-lg mr-2">Ir a Ventas</a>
+    <a href="{% url 'lista_productos' %}" class="btn btn-outline-primary btn-lg">Ver Inventario</a>
 </div>
-{% endblock %}
+{% endif %}
+
+<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+<script>
+    // Scroll suave para links del nav
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+        a.addEventListener('click', e => {
+            const target = document.querySelector(a.getAttribute('href'));
+            if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+        });
+    });
+</script>
+</body>
+</html>

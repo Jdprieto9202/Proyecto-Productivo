@@ -5,11 +5,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SGIV {% block title %}{% endblock %}</title>
+    <script>
+        // Aplica el tema guardado antes de pintar la página, para evitar parpadeo.
+        (function () {
+            try {
+                if (localStorage.getItem('sgiv-tema') === 'oscuro') {
+                    document.documentElement.classList.add('dark-mode');
+                }
+            } catch (e) { /* localStorage no disponible */ }
+        })();
+    </script>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+    <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=9">
     
 </head>
 <body class="{% block body_class %}{% endblock %}">
+    <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
 
     {% if user.is_authenticated %}
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm custom-navbar">
@@ -23,23 +34,45 @@
     
     <div class="collapse navbar-collapse mt-2 mt-lg-0" id="navbarNav">
         <ul class="navbar-nav ml-auto custom-nav-list">
+            {% if user.is_staff %}
             <li class="nav-item">
                 <a href="/admin/" class="nav-link"><i class="fas fa-user-shield mr-2"></i>Panel Admin</a>
             </li>
+            {% endif %}
+            {% if user.is_superuser or perms.inventario.change_tienda %}
             <li class="nav-item">
                 <a class="nav-link" href="{% url 'editar_tienda' %}"><i class="fas fa-store mr-2"></i>Mi Tienda</a>
             </li>
+            {% endif %}
+            {% if user.is_superuser or perms.inventario.view_producto %}
             <li class="nav-item">
                 <a class="nav-link" href="{% url 'lista_productos' %}"><i class="fas fa-boxes mr-2"></i>Productos</a>
             </li>
+            {% endif %}
+            {% if user.is_superuser or perms.inventario.view_pedidoproveedor %}
             <li class="nav-item">
                 <a class="nav-link" href="{% url 'pedidos_proveedores' %}"><i class="fas fa-shopping-cart mr-2"></i>Pedidos</a>
             </li>
+            {% endif %}
+            {% if user.is_superuser or user.perfil.es_admin_negocio or perms.inventario.add_venta %}
             <li class="nav-item">
                 <a class="nav-link" href="{% url 'registrar_venta' %}"><i class="fas fa-cash-register mr-2"></i>Vender</a>
             </li>
+            {% endif %}
+            {% if user.is_superuser or user.perfil.es_admin_negocio or perms.inventario.view_venta %}
             <li class="nav-item">
-                <a class="nav-link" href="{% url 'reporte_diario' %}"><i class="fas fa-chart-bar mr-2"></i>Reporte Diario</a>
+                <a class="nav-link" href="{% url 'reporte_ventas' %}"><i class="fas fa-chart-bar mr-2"></i>Reportes</a>
+            </li>
+            {% endif %}
+            {% if user.is_superuser or user.perfil.es_admin_negocio or perms.inventario.add_perfilusuario %}
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'lista_usuarios_estandar' %}"><i class="fas fa-users-cog mr-2"></i>Gestión de Usuarios</a>
+            </li>
+            {% endif %}
+            <li class="nav-item border-top-mobile mt-2 pt-2 mt-lg-0 pt-lg-0">
+                <button type="button" id="btnTemaOscuro" class="nav-link btn btn-link text-left" aria-pressed="false">
+                    <i class="fas fa-moon mr-2" aria-hidden="true"></i><span id="btnTemaOscuroTexto">Modo oscuro</span>
+                </button>
             </li>
             <li class="nav-item border-top-mobile mt-2 pt-2 mt-lg-0 pt-lg-0">
                 <a class="nav-link text-danger font-weight-bold" href="{% url 'cerrar_sesion' %}">
@@ -53,8 +86,21 @@
     {% endif %}
 
     <div class="container mt-4 login-content-container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <main id="contenido-principal">
         {% block content %}
         {% endblock %}
+        </main>
     </div>
 
     <!-- FOOTER LIMPIO -->
@@ -75,18 +121,14 @@
     </footer>
     {% endif %}
 
-    <!-- Confirm modal (Bootstrap Native Responsive) -->
-    <div id="appConfirmModal" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" role="document">
-            <div class="modal-content shadow-sm">
-                <div class="modal-body p-3">
-                    <h5 id="appConfirmTitle" class="mb-2">Confirmación</h5>
-                    <p id="appConfirmMessage" class="mb-3">¿Estás seguro?</p>
-                    <div class="text-right">
-                        <button id="appConfirmCancel" class="btn btn-outline-secondary btn-sm mr-2" data-dismiss="modal">Cancelar</button>
-                        <button id="appConfirmOk" class="btn btn-primary btn-sm">Aceptar</button>
-                    </div>
-                </div>
+    <!-- Modal de confirmación personalizado -->
+    <div id="appConfirmModal" style="display:none; position:fixed; inset:0; z-index:9999; align-items:center; justify-content:center; background:rgba(0,0,0,0.5);">
+        <div style="background:#fff; border-radius:12px; padding:28px 32px; max-width:420px; width:90%; box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+            <h5 id="appConfirmTitle" style="margin-bottom:10px; font-weight:700;">Confirmación</h5>
+            <p id="appConfirmMessage" style="color:#555; margin-bottom:24px;">¿Estás seguro?</p>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button id="appConfirmCancel" class="btn btn-outline-secondary btn-sm">Cancelar</button>
+                <button id="appConfirmOk" class="btn btn-danger btn-sm">Eliminar</button>
             </div>
         </div>
     </div>
@@ -97,29 +139,47 @@
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
 </body>
 </html>
-<style>
-    .app-confirm-modal { display: none; position: fixed; inset: 0; z-index: 2000; }
-    .app-confirm-modal.show { display: block; }
-    .app-confirm-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.45); }
-    .app-confirm-dialog { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #fff; border-radius: 6px; width: 380px; }
-</style>
-
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Alternar modo oscuro / claro
+    const btnTema = document.getElementById('btnTemaOscuro');
+    const textoTema = document.getElementById('btnTemaOscuroTexto');
+
+    function aplicarTextoTema() {
+        const esOscuro = document.documentElement.classList.contains('dark-mode');
+        if (textoTema) textoTema.textContent = esOscuro ? 'Modo claro' : 'Modo oscuro';
+        if (btnTema) btnTema.setAttribute('aria-pressed', esOscuro ? 'true' : 'false');
+    }
+
+    aplicarTextoTema();
+
+    if (btnTema) {
+        btnTema.addEventListener('click', function () {
+            document.documentElement.classList.toggle('dark-mode');
+            const esOscuro = document.documentElement.classList.contains('dark-mode');
+            try {
+                localStorage.setItem('sgiv-tema', esOscuro ? 'oscuro' : 'claro');
+            } catch (e) { /* localStorage no disponible */ }
+            aplicarTextoTema();
+        });
+    }
+
     const modal = document.getElementById('appConfirmModal');
     const msgEl = document.getElementById('appConfirmMessage');
     const titleEl = document.getElementById('appConfirmTitle');
     const btnOk = document.getElementById('appConfirmOk');
     const btnCancel = document.getElementById('appConfirmCancel');
 
-    function showConfirm(message, title) {
+    window.showConfirm = function(message, title, okText, okClass) {
         return new Promise(resolve => {
             titleEl.textContent = title || 'Confirmación';
             msgEl.textContent = message || '¿Estás seguro?';
-            modal.classList.add('show');
+            btnOk.textContent = okText || 'Aceptar';
+            btnOk.className = 'btn btn-sm ' + (okClass || 'btn-danger');
+            modal.style.display = 'flex';
 
             function cleanup(result) {
-                modal.classList.remove('show');
+                modal.style.display = 'none';
                 btnOk.removeEventListener('click', onOk);
                 btnCancel.removeEventListener('click', onCancel);
                 resolve(result);
@@ -131,14 +191,14 @@ document.addEventListener('DOMContentLoaded', function() {
             btnOk.addEventListener('click', onOk);
             btnCancel.addEventListener('click', onCancel);
         });
-    }
+    };
 
     // Intercept forms/buttons with data-confirm-message
     document.querySelectorAll('form[data-confirm-message]').forEach(form => {
         form.addEventListener('submit', function(e) {
             const message = form.getAttribute('data-confirm-message') || '¿Estás seguro?';
             e.preventDefault();
-            showConfirm(message).then(ok => { if (ok) form.submit(); });
+            window.showConfirm(message).then(ok => { if (ok) form.submit(); });
         });
     });
 
@@ -147,7 +207,7 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault();
             const message = btn.getAttribute('data-confirm-message') || '¿Estás seguro?';
             const targetFormSelector = btn.getAttribute('data-target-form');
-            showConfirm(message).then(ok => {
+            window.showConfirm(message).then(ok => {
                 if (!ok) return;
                 if (targetFormSelector) {
                     const f = document.querySelector(targetFormSelector);
@@ -160,6 +220,24 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
 });
+</script>
+
+<script>
+// Conserva la posición de scroll entre recargas/envíos de formularios (POST-redirect-GET).
+(function () {
+    const storageKey = 'sgiv-scroll:' + location.pathname + location.search;
+
+    window.addEventListener('beforeunload', function () {
+        sessionStorage.setItem(storageKey, window.scrollY);
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const posGuardada = sessionStorage.getItem(storageKey);
+        if (posGuardada !== null) {
+            window.scrollTo(0, parseInt(posGuardada, 10) || 0);
+        }
+    });
+})();
 </script>
 
 </body>
